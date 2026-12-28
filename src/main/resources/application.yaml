@@ -1,0 +1,14 @@
+spring:
+  application:
+    name: bank-account-api
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:${DB_PORT:5432}/bank}
+    username: ${DB_USERNAME:bank}
+    password: ${DB_PASSWORD:bank}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+
+server:
+  port: 8080
