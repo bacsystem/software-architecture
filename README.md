@@ -1,7 +1,8 @@
 # API de cuenta bancaria
 
 API REST de demostración: abre cuentas, deposita, retira, transfiere entre
-cuentas de la misma moneda y consulta los movimientos. No incluye autenticación.
+cuentas de la misma moneda, consulta los movimientos y emite tarjetas de débito.
+No incluye autenticación.
 
 ## Requisitos
 
@@ -23,6 +24,10 @@ terminal: `export DB_PORT=55432`. Lo usan tanto Docker Compose como la API.
 
 Para usar otra base de datos, define `DB_URL`, `DB_USERNAME` y `DB_PASSWORD`.
 `docker compose down` detiene PostgreSQL; con `-v` también borra los datos.
+
+Fuera de la demo, define `CARD_FINGERPRINT_KEY` con un valor secreto. Es la clave
+de la huella que detecta números de tarjeta repetidos; si la cambias, los números
+anteriores dejan de detectarse.
 
 ## Tests
 
@@ -53,6 +58,17 @@ curl -sS "$API/accounts/$ANA/movements?page=0&size=20"; echo
 
 # Error de negocio: 422 INSUFFICIENT_FUNDS
 post "/accounts/$ANA/withdrawals" '{"amount":"1000.00"}'; echo
+
+# Emitir una tarjeta: el número completo solo se muestra aquí
+CARD=$(post "/accounts/$ANA/cards" '' | tee /dev/stderr | id_of); echo
+
+# Bloquear, desbloquear y cancelar
+post "/cards/$CARD/block" ''; echo
+post "/cards/$CARD/unblock" ''; echo
+post "/cards/$CARD/cancel" ''; echo
+
+# Tarjetas de la cuenta, con el número enmascarado
+curl -sS "$API/accounts/$ANA/cards"; echo
 ```
 
 ## Reglas principales
@@ -60,6 +76,10 @@ post "/accounts/$ANA/withdrawals" '{"amount":"1000.00"}'; echo
 - Los importes se envían como texto (`"150.00"`), con 12 enteros y 2 decimales
   como máximo. Nunca se redondean.
 - El saldo no puede quedar negativo, tampoco con operaciones simultáneas.
+- Cada cuenta tiene como máximo una tarjeta vigente, activa o bloqueada.
+  Cancelarla es definitivo y permite emitir otra.
+- El número completo de la tarjeta no se guarda. Si se pierde la respuesta de
+  emisión, hay que cancelar la tarjeta y emitir otra.
 - Los errores usan `application/problem+json` con un campo `code` estable.
 
 ## Límite conocido
