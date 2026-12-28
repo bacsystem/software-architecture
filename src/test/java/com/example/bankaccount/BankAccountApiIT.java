@@ -72,9 +72,11 @@ class BankAccountApiIT {
 
         assertThat(JsonPath.<Map<String, Object>>read(docs, "$.paths")).containsOnlyKeys(
                 "/api/v1/accounts", "/api/v1/accounts/{id}", "/api/v1/accounts/{id}/deposits",
-                "/api/v1/accounts/{id}/withdrawals", "/api/v1/accounts/{id}/movements", "/api/v1/transfers");
+                "/api/v1/accounts/{id}/withdrawals", "/api/v1/accounts/{id}/movements", "/api/v1/transfers",
+                "/api/v1/accounts/{id}/cards", "/api/v1/cards/{cardId}", "/api/v1/cards/{cardId}/block",
+                "/api/v1/cards/{cardId}/unblock", "/api/v1/cards/{cardId}/cancel");
         for (String path : List.of("/api/v1/accounts", "/api/v1/accounts/{id}/deposits",
-                "/api/v1/accounts/{id}/withdrawals", "/api/v1/transfers")) {
+                "/api/v1/accounts/{id}/withdrawals", "/api/v1/transfers", "/api/v1/accounts/{id}/cards")) {
             assertThat(JsonPath.<Map<String, Object>>read(docs, "$.paths['" + path + "'].post.responses"))
                     .as(path).containsOnlyKeys("201");
         }
