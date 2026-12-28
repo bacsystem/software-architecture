@@ -26,6 +26,7 @@
 - Tests `*Test`: sin Docker, con `./mvnw test`. Tests `*IT`: Testcontainers, con `./mvnw verify`; Docker debe estar en marcha.
 - Si Docker no responde, la tarea se reporta como BLOCKED; no se sustituye PostgreSQL ni se omiten los tests.
 - No detener ni borrar contenedores, volúmenes ni procesos ajenos. El usuario puede tener la demo abierta con el proyecto de Compose `bank-account-api`, en los puertos 55432 y 8080; `postgres-dev` ocupa el 5432.
+- El plan fija firmas, reglas y tests; el cuerpo lo escribe quien implementa. Si una indicación contiene un defecto, se corrige y se explica en el informe, sin debilitar los tests.
 - Código en inglés; mensajes al usuario y documentación en español. Commits en inglés, Conventional Commits.
 
 ## Dependencias
@@ -112,57 +113,15 @@ Expected: FAIL, no compila porque `CardNumber` no existe.
 `src/main/java/com/example/bankaccount/domain/CardNumber.java`:
 
 ```java
-package com.example.bankaccount.domain;
-
-import java.util.random.RandomGenerator;
-
-/** Número completo de una tarjeta. No se guarda, y toString() lo enmascara. */
-public record CardNumber(String value) {
-
-    /** Prefijo ficticio: no pertenece a Visa ni a Mastercard. */
-    static final String PREFIX = "999999";
-
-    private static final int RANDOM_BOUND = 1_000_000_000;
-
-    public CardNumber {
-        if (value == null || !value.matches("[0-9]{16}")
-                || value.charAt(15) != checkDigit(value.substring(0, 15))) {
-            throw new IllegalArgumentException("Número de tarjeta no válido");
-        }
-    }
-
-    public static CardNumber random(RandomGenerator random) {
-        String digits = PREFIX + "%09d".formatted(random.nextInt(RANDOM_BOUND));
-        return new CardNumber(digits + checkDigit(digits));
-    }
-
-    public String lastFour() {
-        return value.substring(12);
-    }
-
-    public static String mask(String lastFour) {
-        return "**** **** **** " + lastFour;
-    }
-
-    @Override
-    public String toString() {
-        return mask(lastFour());
-    }
-
-    /** Dígito de control Luhn: se duplica uno de cada dos dígitos, empezando por el último. */
-    private static char checkDigit(String digits) {
-        int sum = 0;
-        for (int i = 0; i < digits.length(); i++) {
-            int digit = digits.charAt(digits.length() - 1 - i) - '0';
-            if (i % 2 == 0) {
-                digit *= 2;
-            }
-            sum += digit > 9 ? digit - 9 : digit;
-        }
-        return (char) ('0' + (10 - sum % 10) % 10);
-    }
-}
+public record CardNumber(String value)
+public static CardNumber random(RandomGenerator random)
+public String lastFour()
+public static String mask(String lastFour)
 ```
+
+- El constructor exige 16 dígitos ASCII y un dígito de control Luhn correcto; si no, `IllegalArgumentException`. El mensaje no incluye el valor recibido.
+- `random` une el prefijo `999999`, 9 dígitos aleatorios (con ceros a la izquierda) y el dígito de control.
+- `mask("7893")` devuelve `**** **** **** 7893`, y `toString()` devuelve el número enmascarado, nunca el completo.
 
 - [ ] **Step 4: Comprobar que pasan**
 
@@ -291,7 +250,7 @@ Expected: FAIL, `relation "card" does not exist`.
 
 - [ ] **Step 3: Implementar**
 
-`src/main/resources/db/migration/V2__create_card.sql`:
+`src/main/resources/db/migration/V2__create_card.sql`. Los nombres, tipos y restricciones son los de la spec:
 
 ```sql
 CREATE TABLE card (
@@ -404,70 +363,11 @@ Expected: FAIL, no compila porque `CardNotFoundException` no existe.
 
 - [ ] **Step 3: Implementar**
 
-`src/main/java/com/example/bankaccount/domain/CardNotFoundException.java`:
-
-```java
-package com.example.bankaccount.domain;
-
-import java.util.UUID;
-
-public class CardNotFoundException extends RuntimeException {
-
-    public CardNotFoundException(UUID cardId) {
-        super("No existe la tarjeta " + cardId);
-    }
-}
-```
-
-En `src/main/java/com/example/bankaccount/domain/BusinessRuleException.java`, hacer estos reemplazos (cada texto aparece una sola vez):
-
-1. Buscar:
-
-```java
-        SAME_ACCOUNT_TRANSFER("El origen y el destino son la misma cuenta");
-```
-
-   Reemplazar por:
-
-```java
-        SAME_ACCOUNT_TRANSFER("El origen y el destino son la misma cuenta"),
-        ACTIVE_CARD_EXISTS("La cuenta ya tiene una tarjeta vigente"),
-        CARD_CANCELLED("La tarjeta está cancelada");
-```
-
-En `src/main/java/com/example/bankaccount/web/ApiExceptionHandler.java`, hacer estos reemplazos (cada texto aparece una sola vez):
-
-1. Buscar:
-
-```java
-import com.example.bankaccount.domain.BusinessRuleException;
-```
-
-   Reemplazar por:
-
-```java
-import com.example.bankaccount.domain.BusinessRuleException;
-import com.example.bankaccount.domain.CardNotFoundException;
-```
-
-2. Buscar:
-
-```java
-    @ExceptionHandler
-    ProblemDetail handleBusinessRule(
-```
-
-   Reemplazar por:
-
-```java
-    @ExceptionHandler
-    ProblemDetail handleCardNotFound(CardNotFoundException e) {
-        return problem(HttpStatus.NOT_FOUND, "CARD_NOT_FOUND", e.getMessage());
-    }
-
-    @ExceptionHandler
-    ProblemDetail handleBusinessRule(
-```
+- `src/main/java/com/example/bankaccount/domain/CardNotFoundException.java`: `public CardNotFoundException(UUID cardId)`, `RuntimeException` con el mensaje `No existe la tarjeta <id>`, igual que `AccountNotFoundException`.
+- `src/main/java/com/example/bankaccount/domain/BusinessRuleException.java`: dos valores nuevos en `Rule`:
+  - `ACTIVE_CARD_EXISTS`: `La cuenta ya tiene una tarjeta vigente`
+  - `CARD_CANCELLED`: `La tarjeta está cancelada`
+- `src/main/java/com/example/bankaccount/web/ApiExceptionHandler.java`: `CardNotFoundException` responde `404` con `code` `CARD_NOT_FOUND`, siguiendo el método existente para `AccountNotFoundException`. Las reglas nuevas no necesitan cambios: el `code` sale del nombre de `Rule`.
 
 - [ ] **Step 4: Comprobar que pasan**
 
@@ -541,67 +441,21 @@ Expected: FAIL, no compila porque `CardFingerprint` no existe.
 
 - [ ] **Step 3: Implementar**
 
-`src/main/java/com/example/bankaccount/application/CardFingerprint.java`:
+`src/main/java/com/example/bankaccount/application/CardFingerprint.java`, componente de Spring visible solo en su paquete:
 
 ```java
-package com.example.bankaccount.application;
-
-import com.example.bankaccount.domain.CardNumber;
-import java.nio.charset.StandardCharsets;
-import java.security.GeneralSecurityException;
-import java.util.HexFormat;
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
-
-/**
- * Huella HMAC-SHA256 del número de tarjeta, para detectar duplicados sin guardarlo.
- * Un hash sin clave no serviría: hay tan pocos números posibles que se podrían probar todos.
- */
-@Component
-class CardFingerprint {
-
-    private static final String ALGORITHM = "HmacSHA256";
-
-    private final SecretKeySpec key;
-
-    CardFingerprint(@Value("${cards.fingerprint-key}") String key) {
-        if (key.isBlank()) {
-            throw new IllegalArgumentException("CARD_FINGERPRINT_KEY no puede estar vacía");
-        }
-        this.key = new SecretKeySpec(key.getBytes(StandardCharsets.UTF_8), ALGORITHM);
-    }
-
-    String of(CardNumber number) {
-        try {
-            Mac mac = Mac.getInstance(ALGORITHM);
-            mac.init(key);
-            return HexFormat.of().formatHex(mac.doFinal(number.value().getBytes(StandardCharsets.US_ASCII)));
-        } catch (GeneralSecurityException e) {
-            throw new IllegalStateException("No se pudo calcular la huella de la tarjeta", e);
-        }
-    }
-}
+CardFingerprint(@Value("${cards.fingerprint-key}") String key)
+String of(CardNumber number)
 ```
 
-En `src/main/resources/application.yaml`, hacer estos reemplazos (cada texto aparece una sola vez):
+- HMAC-SHA256 del número con la clave en UTF-8, en hexadecimal minúscula. Solo con clases del JDK.
+- Una clave en blanco lanza `IllegalArgumentException` con el mensaje `CARD_FINGERPRINT_KEY no puede estar vacía`, así que la aplicación no arranca.
+- `of` se llama desde varios hilos a la vez y `Mac` no lo admite: crear una instancia por llamada.
 
-1. Buscar:
-
-```yaml
-server:
-  port: 8080
-```
-
-   Reemplazar por:
+En `src/main/resources/application.yaml`, añadir la propiedad, con un comentario que avise de que el valor es solo para la demo:
 
 ```yaml
-server:
-  port: 8080
-
 cards:
-  # Valor de ejemplo, solo para la demo.
   fingerprint-key: ${CARD_FINGERPRINT_KEY:demo-only-fingerprint-key}
 ```
 
@@ -739,166 +593,28 @@ Expected: FAIL, no compila porque `Card` no existe.
 
 - [ ] **Step 3: Implementar**
 
-`src/main/java/com/example/bankaccount/domain/CardStatus.java`:
+`src/main/java/com/example/bankaccount/domain/CardStatus.java`: enum `ACTIVE`, `BLOCKED`, `CANCELLED`.
+
+`src/main/java/com/example/bankaccount/domain/Card.java`, entidad de la tabla `card` con las mismas convenciones que `Account` (id `GenerationType.UUID`, enum como texto, getters y sin setters; solo `status` se puede actualizar):
 
 ```java
-package com.example.bankaccount.domain;
-
-public enum CardStatus {
-    ACTIVE,
-    BLOCKED,
-    CANCELLED
-}
+public Card(Account account, CardNumber number, String numberFingerprint, Instant createdAt)
+public void block()
+public void unblock()
+public void cancel()
 ```
 
-`src/main/java/com/example/bankaccount/domain/Card.java`:
+- Guarda el id y el titular de la cuenta, los 4 últimos dígitos y la huella. No guarda el `CardNumber`.
+- `expiresOn` (`LocalDate`): último día del mes, 5 años después de `createdAt` en UTC.
+- Nace `ACTIVE`. `block` y `unblock` sobre una tarjeta `CANCELLED` lanzan `BusinessRuleException(Rule.CARD_CANCELLED)`; `cancel` nunca falla.
+
+`src/main/java/com/example/bankaccount/domain/CardRepository.java`, `JpaRepository<Card, UUID>`:
 
 ```java
-package com.example.bankaccount.domain;
-
-import com.example.bankaccount.domain.BusinessRuleException.Rule;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneOffset;
-import java.time.temporal.TemporalAdjusters;
-import java.util.UUID;
-
-/** Tarjeta de débito de una cuenta. Del número solo conserva los 4 últimos dígitos y su huella. */
-@Entity
-@Table(name = "card")
-public class Card {
-
-    private static final int VALIDITY_YEARS = 5;
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id;
-
-    @Column(name = "account_id", nullable = false, updatable = false)
-    private UUID accountId;
-
-    @Column(name = "holder_name", nullable = false, updatable = false, length = 120)
-    private String holderName;
-
-    @Column(name = "last_four", nullable = false, updatable = false, length = 4)
-    private String lastFour;
-
-    @Column(name = "number_fingerprint", nullable = false, updatable = false, length = 64)
-    private String numberFingerprint;
-
-    @Column(name = "expires_on", nullable = false, updatable = false)
-    private LocalDate expiresOn;
-
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 10)
-    private CardStatus status;
-
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private Instant createdAt;
-
-    protected Card() {
-    }
-
-    public Card(Account account, CardNumber number, String numberFingerprint, Instant createdAt) {
-        this.accountId = account.getId();
-        this.holderName = account.getHolderName();
-        this.lastFour = number.lastFour();
-        this.numberFingerprint = numberFingerprint;
-        this.expiresOn = LocalDate.ofInstant(createdAt, ZoneOffset.UTC)
-                .plusYears(VALIDITY_YEARS)
-                .with(TemporalAdjusters.lastDayOfMonth());
-        this.status = CardStatus.ACTIVE;
-        this.createdAt = createdAt;
-    }
-
-    public void block() {
-        requireNotCancelled();
-        status = CardStatus.BLOCKED;
-    }
-
-    public void unblock() {
-        requireNotCancelled();
-        status = CardStatus.ACTIVE;
-    }
-
-    public void cancel() {
-        status = CardStatus.CANCELLED;
-    }
-
-    private void requireNotCancelled() {
-        if (status == CardStatus.CANCELLED) {
-            throw new BusinessRuleException(Rule.CARD_CANCELLED);
-        }
-    }
-
-    public UUID getId() {
-        return id;
-    }
-
-    public UUID getAccountId() {
-        return accountId;
-    }
-
-    public String getHolderName() {
-        return holderName;
-    }
-
-    public String getLastFour() {
-        return lastFour;
-    }
-
-    public String getNumberFingerprint() {
-        return numberFingerprint;
-    }
-
-    public LocalDate getExpiresOn() {
-        return expiresOn;
-    }
-
-    public CardStatus getStatus() {
-        return status;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
-}
-```
-
-`src/main/java/com/example/bankaccount/domain/CardRepository.java`:
-
-```java
-package com.example.bankaccount.domain;
-
-import jakarta.persistence.LockModeType;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Lock;
-import org.springframework.data.jpa.repository.Query;
-
-public interface CardRepository extends JpaRepository<Card, UUID> {
-
-    /** Lee la tarjeta y bloquea su fila hasta que termine la transacción. */
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select c from Card c where c.id = :id")
-    Optional<Card> findByIdForUpdate(UUID id);
-
-    boolean existsByAccountIdAndStatusNot(UUID accountId, CardStatus status);
-
-    boolean existsByNumberFingerprint(String numberFingerprint);
-
-    List<Card> findByAccountIdOrderByCreatedAtDesc(UUID accountId);
-}
+Optional<Card> findByIdForUpdate(UUID id)   // PESSIMISTIC_WRITE, como en AccountRepository
+boolean existsByAccountIdAndStatusNot(UUID accountId, CardStatus status)
+boolean existsByNumberFingerprint(String numberFingerprint)
+List<Card> findByAccountIdOrderByCreatedAtDesc(UUID accountId)
 ```
 
 - [ ] **Step 4: Comprobar que pasan**
@@ -1133,113 +849,24 @@ Expected: FAIL, no compila porque `CardService` no existe.
 
 - [ ] **Step 3: Implementar**
 
-`src/main/java/com/example/bankaccount/application/IssuedCard.java`:
+`src/main/java/com/example/bankaccount/application/IssuedCard.java`: `public record IssuedCard(Card card, CardNumber number)`.
+
+`src/main/java/com/example/bankaccount/application/CardService.java`, clase pública con constructor visible en el paquete:
 
 ```java
-package com.example.bankaccount.application;
-
-import com.example.bankaccount.domain.Card;
-import com.example.bankaccount.domain.CardNumber;
-
-/** Tarjeta recién emitida. Es la única ocasión en que se conoce el número completo. */
-public record IssuedCard(Card card, CardNumber number) {
-}
+CardService(AccountRepository accounts, CardRepository cards, CardFingerprint fingerprint)
+public IssuedCard issue(UUID accountId)
+public Card get(UUID cardId)
+public List<Card> list(UUID accountId)
+public Card block(UUID cardId)
+public Card unblock(UUID cardId)
+public Card cancel(UUID cardId)
 ```
 
-`src/main/java/com/example/bankaccount/application/CardService.java`:
-
-```java
-package com.example.bankaccount.application;
-
-import com.example.bankaccount.domain.Account;
-import com.example.bankaccount.domain.AccountNotFoundException;
-import com.example.bankaccount.domain.AccountRepository;
-import com.example.bankaccount.domain.BusinessRuleException;
-import com.example.bankaccount.domain.BusinessRuleException.Rule;
-import com.example.bankaccount.domain.Card;
-import com.example.bankaccount.domain.CardNotFoundException;
-import com.example.bankaccount.domain.CardNumber;
-import com.example.bankaccount.domain.CardRepository;
-import com.example.bankaccount.domain.CardStatus;
-import java.security.SecureRandom;
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
-import java.util.List;
-import java.util.UUID;
-import java.util.function.Consumer;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-@Service
-public class CardService {
-
-    private final AccountRepository accounts;
-    private final CardRepository cards;
-    private final CardFingerprint fingerprint;
-    private final SecureRandom random = new SecureRandom();
-
-    CardService(AccountRepository accounts, CardRepository cards, CardFingerprint fingerprint) {
-        this.accounts = accounts;
-        this.cards = cards;
-        this.fingerprint = fingerprint;
-    }
-
-    @Transactional
-    public IssuedCard issue(UUID accountId) {
-        // El bloqueo de la cuenta pone en fila las emisiones simultáneas.
-        Account account = accounts.findByIdForUpdate(accountId)
-                .orElseThrow(() -> new AccountNotFoundException(accountId));
-        if (cards.existsByAccountIdAndStatusNot(accountId, CardStatus.CANCELLED)) {
-            throw new BusinessRuleException(Rule.ACTIVE_CARD_EXISTS);
-        }
-
-        CardNumber number;
-        String numberFingerprint;
-        do {
-            number = CardNumber.random(random);
-            numberFingerprint = fingerprint.of(number);
-        } while (cards.existsByNumberFingerprint(numberFingerprint));
-
-        // PostgreSQL guarda microsegundos: sin truncar, la respuesta no coincidiría con lo guardado.
-        Instant now = Instant.now().truncatedTo(ChronoUnit.MICROS);
-        return new IssuedCard(cards.save(new Card(account, number, numberFingerprint, now)), number);
-    }
-
-    @Transactional(readOnly = true)
-    public Card get(UUID cardId) {
-        return cards.findById(cardId).orElseThrow(() -> new CardNotFoundException(cardId));
-    }
-
-    @Transactional(readOnly = true)
-    public List<Card> list(UUID accountId) {
-        if (!accounts.existsById(accountId)) {
-            throw new AccountNotFoundException(accountId);
-        }
-        return cards.findByAccountIdOrderByCreatedAtDesc(accountId);
-    }
-
-    @Transactional
-    public Card block(UUID cardId) {
-        return change(cardId, Card::block);
-    }
-
-    @Transactional
-    public Card unblock(UUID cardId) {
-        return change(cardId, Card::unblock);
-    }
-
-    @Transactional
-    public Card cancel(UUID cardId) {
-        return change(cardId, Card::cancel);
-    }
-
-    private Card change(UUID cardId, Consumer<Card> action) {
-        Card card = cards.findByIdForUpdate(cardId).orElseThrow(() -> new CardNotFoundException(cardId));
-        action.accept(card);
-        return card;
-    }
-}
-```
+- `issue`, en una transacción y en este orden: leer la cuenta con `findByIdForUpdate` (si no existe, `AccountNotFoundException`), comprobar que no tenga una tarjeta no cancelada (`Rule.ACTIVE_CARD_EXISTS`), generar el número con `SecureRandom`, repetir mientras su huella ya exista, y guardar.
+- `createdAt` se trunca a microsegundos, como en `AccountService`: es la precisión de PostgreSQL.
+- `block`, `unblock` y `cancel` leen la tarjeta con `findByIdForUpdate` dentro de una transacción. `get` y `list` son de solo lectura.
+- Una tarjeta inexistente lanza `CardNotFoundException`; `list` de una cuenta inexistente, `AccountNotFoundException`.
 
 - [ ] **Step 4: Comprobar que pasan**
 
@@ -1507,138 +1134,22 @@ Expected: FAIL, no compila porque `CardController` no existe.
 
 - [ ] **Step 3: Implementar**
 
-`src/main/java/com/example/bankaccount/web/CardResponse.java`:
+DTO en `web`, records visibles solo en el paquete, con los campos en este orden:
 
-```java
-package com.example.bankaccount.web;
+- `CardResponse(UUID id, UUID accountId, String holderName, String maskedNumber, LocalDate expiresOn, String status, Instant createdAt)`, con `static CardResponse from(Card card)`.
+- `CardListResponse(List<CardResponse> items)`, con `static CardListResponse from(List<Card> cards)`.
+- `IssuedCardResponse`: los campos de `CardResponse` más `String cardNumber` antes de `maskedNumber`, con `static IssuedCardResponse from(IssuedCard issued)`. Su `toString()` no incluye el número completo, porque Spring escribe las respuestas en el log en nivel DEBUG.
 
-import com.example.bankaccount.domain.Card;
-import com.example.bankaccount.domain.CardNumber;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.util.UUID;
+`CardController`, bajo `/api/v1`:
 
-record CardResponse(UUID id, UUID accountId, String holderName, String maskedNumber, LocalDate expiresOn,
-        String status, Instant createdAt) {
+| Ruta | Respuesta |
+|---|---|
+| `POST /accounts/{id}/cards` | `201`, `Location: /api/v1/cards/{cardId}`, `Cache-Control: no-store`, `IssuedCardResponse` |
+| `GET /accounts/{id}/cards` | `CardListResponse` |
+| `GET /cards/{cardId}` | `CardResponse` |
+| `POST /cards/{cardId}/block`, `/unblock` y `/cancel` | `CardResponse` |
 
-    static CardResponse from(Card card) {
-        return new CardResponse(card.getId(), card.getAccountId(), card.getHolderName(),
-                CardNumber.mask(card.getLastFour()), card.getExpiresOn(), card.getStatus().name(),
-                card.getCreatedAt());
-    }
-}
-```
-
-`src/main/java/com/example/bankaccount/web/CardListResponse.java`:
-
-```java
-package com.example.bankaccount.web;
-
-import com.example.bankaccount.domain.Card;
-import java.util.List;
-
-record CardListResponse(List<CardResponse> items) {
-
-    static CardListResponse from(List<Card> cards) {
-        return new CardListResponse(cards.stream().map(CardResponse::from).toList());
-    }
-}
-```
-
-`src/main/java/com/example/bankaccount/web/IssuedCardResponse.java`:
-
-```java
-package com.example.bankaccount.web;
-
-import com.example.bankaccount.application.IssuedCard;
-import com.example.bankaccount.domain.Card;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.util.UUID;
-
-/** Única respuesta con el número completo de la tarjeta. */
-record IssuedCardResponse(UUID id, UUID accountId, String holderName, String cardNumber, String maskedNumber,
-        LocalDate expiresOn, String status, Instant createdAt) {
-
-    static IssuedCardResponse from(IssuedCard issued) {
-        Card card = issued.card();
-        return new IssuedCardResponse(card.getId(), card.getAccountId(), card.getHolderName(),
-                issued.number().value(), issued.number().toString(), card.getExpiresOn(),
-                card.getStatus().name(), card.getCreatedAt());
-    }
-
-    /** Spring escribe las respuestas en el log en nivel DEBUG: aquí no debe salir el número. */
-    @Override
-    public String toString() {
-        return "IssuedCardResponse[id=" + id + ", maskedNumber=" + maskedNumber + "]";
-    }
-}
-```
-
-`src/main/java/com/example/bankaccount/web/CardController.java`:
-
-```java
-package com.example.bankaccount.web;
-
-import com.example.bankaccount.application.CardService;
-import java.net.URI;
-import java.util.UUID;
-import org.springframework.http.CacheControl;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.ResponseStatus;
-import org.springframework.web.bind.annotation.RestController;
-
-@RestController
-@RequestMapping("/api/v1")
-class CardController {
-
-    private final CardService service;
-
-    CardController(CardService service) {
-        this.service = service;
-    }
-
-    // springdoc no deduce el 201 de ResponseEntity.created; lo toma de @ResponseStatus.
-    @PostMapping("/accounts/{id}/cards")
-    @ResponseStatus(HttpStatus.CREATED)
-    ResponseEntity<IssuedCardResponse> issue(@PathVariable UUID id) {
-        IssuedCardResponse card = IssuedCardResponse.from(service.issue(id));
-        return ResponseEntity.created(URI.create("/api/v1/cards/" + card.id()))
-                .cacheControl(CacheControl.noStore())
-                .body(card);
-    }
-
-    @GetMapping("/accounts/{id}/cards")
-    CardListResponse list(@PathVariable UUID id) {
-        return CardListResponse.from(service.list(id));
-    }
-
-    @GetMapping("/cards/{cardId}")
-    CardResponse get(@PathVariable UUID cardId) {
-        return CardResponse.from(service.get(cardId));
-    }
-
-    @PostMapping("/cards/{cardId}/block")
-    CardResponse block(@PathVariable UUID cardId) {
-        return CardResponse.from(service.block(cardId));
-    }
-
-    @PostMapping("/cards/{cardId}/unblock")
-    CardResponse unblock(@PathVariable UUID cardId) {
-        return CardResponse.from(service.unblock(cardId));
-    }
-
-    @PostMapping("/cards/{cardId}/cancel")
-    CardResponse cancel(@PathVariable UUID cardId) {
-        return CardResponse.from(service.cancel(cardId));
-    }
-}
-```
+La emisión devuelve `ResponseEntity` y lleva además `@ResponseStatus(HttpStatus.CREATED)`, como `AccountController.open`: sin esa anotación, OpenAPI documenta `200`.
 
 - [ ] **Step 4: Comprobar que pasan**
 
@@ -1766,48 +1277,12 @@ git commit -m "test: cover the card lifecycle through the API"
 
 - [ ] **Step 1: Actualizar el README**
 
-En `README.md`, hacer estos reemplazos (cada texto aparece una sola vez):
+- Introducción: mencionar que la API también emite tarjetas de débito.
+- Antes de `## Tests`: fuera de la demo hay que definir `CARD_FINGERPRINT_KEY` con un valor secreto. Es la clave de la huella que detecta números repetidos; si se cambia, los anteriores dejan de detectarse.
+- Reglas principales: una sola tarjeta vigente por cuenta, activa o bloqueada; cancelarla es definitivo y permite emitir otra. El número completo no se guarda: si se pierde la respuesta de emisión, hay que cancelar y emitir otra.
+- Al final del bloque del recorrido con curl, que ya define `API`, `ANA`, `post` e `id_of`:
 
-1. Buscar:
-
-```markdown
-cuentas de la misma moneda y consulta los movimientos. No incluye autenticación.
-```
-
-   Reemplazar por:
-
-```markdown
-cuentas de la misma moneda, consulta los movimientos y emite tarjetas de débito.
-No incluye autenticación.
-```
-
-2. Buscar:
-
-```markdown
-## Tests
-```
-
-   Reemplazar por:
-
-```markdown
-Fuera de la demo, define también `CARD_FINGERPRINT_KEY` con un valor secreto: es
-la clave de la huella que detecta números de tarjeta repetidos. No la cambies
-después de emitir tarjetas, o dejará de detectar los anteriores.
-
-## Tests
-```
-
-3. Buscar:
-
-```markdown
-post "/accounts/$ANA/withdrawals" '{"amount":"1000.00"}'; echo
-```
-
-   Reemplazar por:
-
-```markdown
-post "/accounts/$ANA/withdrawals" '{"amount":"1000.00"}'; echo
-
+```bash
 # Emitir una tarjeta: el número completo solo se muestra aquí
 CARD=$(post "/accounts/$ANA/cards" '' | tee /dev/stderr | id_of); echo
 
@@ -1818,22 +1293,6 @@ post "/cards/$CARD/cancel" ''; echo
 
 # Tarjetas de la cuenta, con el número enmascarado
 curl -sS "$API/accounts/$ANA/cards"; echo
-```
-
-4. Buscar:
-
-```markdown
-- Los errores usan
-```
-
-   Reemplazar por:
-
-```markdown
-- Cada cuenta tiene una sola tarjeta vigente, activa o bloqueada. Cancelarla es
-  definitivo y permite emitir otra.
-- El número completo de la tarjeta no se guarda. Si se pierde la respuesta de
-  emisión, hay que cancelar la tarjeta y emitir otra.
-- Los errores usan
 ```
 
 - [ ] **Step 2: Comprobar el recorrido**
