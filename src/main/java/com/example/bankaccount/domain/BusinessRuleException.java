@@ -6,7 +6,9 @@ public class BusinessRuleException extends RuntimeException {
     public enum Rule {
         INSUFFICIENT_FUNDS("El saldo no alcanza para la operación"),
         CURRENCY_MISMATCH("Las cuentas tienen monedas distintas"),
-        SAME_ACCOUNT_TRANSFER("El origen y el destino son la misma cuenta");
+        SAME_ACCOUNT_TRANSFER("El origen y el destino son la misma cuenta"),
+        ACTIVE_CARD_EXISTS("La cuenta ya tiene una tarjeta vigente"),
+        CARD_CANCELLED("La tarjeta está cancelada");
 
         private final String message;
 
