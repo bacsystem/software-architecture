@@ -12,12 +12,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.example.bankaccount.domain.AccountNotFoundException;
 import com.example.bankaccount.domain.BusinessRuleException;
 import com.example.bankaccount.domain.BusinessRuleException.Rule;
+import com.example.bankaccount.domain.CardNotFoundException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -49,6 +51,11 @@ class ApiExceptionHandlerTest {
             throw new AccountNotFoundException(id);
         }
 
+        @GetMapping("/failing/card-not-found/{id}")
+        void cardNotFound(@PathVariable UUID id) {
+            throw new CardNotFoundException(id);
+        }
+
         @GetMapping("/failing/rule/{rule}")
         void rule(@PathVariable Rule rule) {
             throw new BusinessRuleException(rule);
@@ -77,6 +84,29 @@ class ApiExceptionHandlerTest {
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.code").value("ACCOUNT_NOT_FOUND"))
                 .andExpect(jsonPath("$.detail").value(containsString(id.toString())));
+    }
+
+    @Test
+    void mapsUnknownCardsTo404() throws Exception {
+        UUID id = UUID.randomUUID();
+        mvc.perform(get("/failing/card-not-found/{id}", id))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.code").value("CARD_NOT_FOUND"))
+                .andExpect(jsonPath("$.detail").value("No existe la tarjeta " + id));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "ACTIVE_CARD_EXISTS, La cuenta ya tiene una tarjeta vigente",
+            "CARD_CANCELLED, La tarjeta está cancelada"
+    })
+    void mapsCardRulesToTheirCodeAndMessage(String code, String message) throws Exception {
+        mvc.perform(get("/failing/rule/{rule}", code))
+                .andExpect(status().is(422))
+                .andExpect(jsonPath("$.code").value(code))
+                .andExpect(jsonPath("$.detail").value(message));
     }
 
     @ParameterizedTest

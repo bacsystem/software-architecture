@@ -2,6 +2,7 @@ package com.example.bankaccount.web;
 
 import com.example.bankaccount.domain.AccountNotFoundException;
 import com.example.bankaccount.domain.BusinessRuleException;
+import com.example.bankaccount.domain.CardNotFoundException;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,6 +32,11 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler
     ProblemDetail handleNotFound(AccountNotFoundException e) {
         return problem(HttpStatus.NOT_FOUND, "ACCOUNT_NOT_FOUND", e.getMessage());
+    }
+
+    @ExceptionHandler
+    ProblemDetail handleCardNotFound(CardNotFoundException e) {
+        return problem(HttpStatus.NOT_FOUND, "CARD_NOT_FOUND", e.getMessage());
     }
 
     @ExceptionHandler
