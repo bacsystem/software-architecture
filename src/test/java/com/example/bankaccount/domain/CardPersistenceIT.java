@@ -74,6 +74,7 @@ class CardPersistenceIT {
 
     @Test
     void findsWhetherTheAccountHasAnOpenCard() {
+        cards.save(new Card(otherAccount(), NUMBER, fingerprint(), NOW));
         assertThat(hasOpenCard()).isFalse();
 
         Card card = cards.save(new Card(account, NUMBER, fingerprint(), NOW));
@@ -98,7 +99,7 @@ class CardPersistenceIT {
         UUID middle = cancelledCardOf(account, NOW);
         UUID newest = cancelledCardOf(account, NOW.plusSeconds(1));
         UUID oldest = cancelledCardOf(account, NOW.minusSeconds(1));
-        cancelledCardOf(accounts.save(new Account(accounts.nextAccountNumber(), "Luis", Currency.PEN, NOW)), NOW);
+        cancelledCardOf(otherAccount(), NOW);
 
         assertThat(cards.findByAccountIdOrderByCreatedAtDesc(account.getId()))
                 .extracting(Card::getId)
@@ -114,6 +115,10 @@ class CardPersistenceIT {
 
     private boolean hasOpenCard() {
         return cards.existsByAccountIdAndStatusNot(account.getId(), CardStatus.CANCELLED);
+    }
+
+    private Account otherAccount() {
+        return accounts.save(new Account(accounts.nextAccountNumber(), "Luis", Currency.PEN, NOW));
     }
 
     private UUID cancelledCardOf(Account owner, Instant createdAt) {
