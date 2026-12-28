@@ -1,2 +1,6 @@
 .cys/
 .worktrees/
+target/
+.idea/
+*.iml
+.DS_Store
