@@ -12,3 +12,7 @@ spring:
 
 server:
   port: 8080
+
+cards:
+  # Valor por defecto solo para la demo: en cualquier otro entorno, define CARD_FINGERPRINT_KEY.
+  fingerprint-key: ${CARD_FINGERPRINT_KEY:demo-only-fingerprint-key}
