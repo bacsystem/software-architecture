@@ -1,0 +1,87 @@
+package com.example.bankaccount;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+
+import com.example.bankaccount.support.IntegrationTest;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+@IntegrationTest
+class CardSchemaIT {
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    private UUID account;
+
+    @BeforeEach
+    void createAccount() {
+        account = insertAccount();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ACTIVE", "BLOCKED"})
+    void allowsOneOpenCardPerAccount(String status) {
+        insertCard(account, "CANCELLED", "1234", fingerprint());
+        insertCard(account, "CANCELLED", "1234", fingerprint());
+        insertCard(account, status, "1234", fingerprint());
+
+        assertThat(jdbc.queryForObject("select count(*) from card where account_id = ?", Integer.class, account))
+                .isEqualTo(3);
+        assertRejected(account, "ACTIVE", "1234", fingerprint());
+        assertRejected(account, "BLOCKED", "1234", fingerprint());
+    }
+
+    @Test
+    void rejectsRepeatedFingerprintsAcrossAccounts() {
+        String fingerprint = fingerprint();
+        insertCard(account, "ACTIVE", "1234", fingerprint);
+
+        assertRejected(insertAccount(), "ACTIVE", "1234", fingerprint);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"OTHER,1234", "ACTIVE,123", "ACTIVE,12a4"})
+    void rejectsInvalidValues(String status, String lastFour) {
+        assertRejected(account, status, lastFour, fingerprint());
+    }
+
+    @Test
+    void rejectsCardsOfUnknownAccounts() {
+        assertRejected(UUID.randomUUID(), "ACTIVE", "1234", fingerprint());
+    }
+
+    private void assertRejected(UUID accountId, String status, String lastFour, String fingerprint) {
+        assertThatExceptionOfType(DataIntegrityViolationException.class)
+                .isThrownBy(() -> insertCard(accountId, status, lastFour, fingerprint));
+    }
+
+    private UUID insertAccount() {
+        UUID id = UUID.randomUUID();
+        jdbc.update("""
+                insert into account (id, account_number, holder_name, currency, balance, created_at)
+                values (?, lpad(nextval('account_number_seq')::text, 14, '0'), 'Ana', 'PEN', 0, now())
+                """, id);
+        return id;
+    }
+
+    private void insertCard(UUID accountId, String status, String lastFour, String fingerprint) {
+        jdbc.update("""
+                insert into card (id, account_id, holder_name, last_four, number_fingerprint,
+                                  expires_on, status, created_at)
+                values (gen_random_uuid(), ?, 'Ana', ?, ?, date '2031-12-31', ?, now())
+                """, accountId, lastFour, fingerprint, status);
+    }
+
+    private static String fingerprint() {
+        return UUID.randomUUID().toString();
+    }
+}
