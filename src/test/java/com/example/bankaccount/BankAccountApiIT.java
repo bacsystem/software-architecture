@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.example.bankaccount.support.IntegrationTest;
 import com.jayway.jsonpath.JsonPath;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -72,6 +73,11 @@ class BankAccountApiIT {
         assertThat(JsonPath.<Map<String, Object>>read(docs, "$.paths")).containsOnlyKeys(
                 "/api/v1/accounts", "/api/v1/accounts/{id}", "/api/v1/accounts/{id}/deposits",
                 "/api/v1/accounts/{id}/withdrawals", "/api/v1/accounts/{id}/movements", "/api/v1/transfers");
+        for (String path : List.of("/api/v1/accounts", "/api/v1/accounts/{id}/deposits",
+                "/api/v1/accounts/{id}/withdrawals", "/api/v1/transfers")) {
+            assertThat(JsonPath.<Map<String, Object>>read(docs, "$.paths['" + path + "'].post.responses"))
+                    .as(path).containsOnlyKeys("201");
+        }
         mvc.perform(get("/swagger-ui.html")).andExpect(status().is3xxRedirection());
     }
 

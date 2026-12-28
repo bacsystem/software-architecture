@@ -73,6 +73,11 @@ class AccountControllerTest {
     @CsvSource(delimiter = '|', quoteCharacter = '`', value = {
             "{\"currency\": \"PEN\"}                          | holderName",
             "{\"holderName\": \"   \", \"currency\": \"PEN\"} | holderName",
+            "{\"holderName\": \"Ana\\u0000X\", \"currency\": \"PEN\"} | holderName",
+            "{\"holderName\": \"Ana\\nX\", \"currency\": \"PEN\"} | holderName",
+            "{\"holderName\": \"Ana\\ud800\", \"currency\": \"PEN\"} | holderName",
+            "{\"holderName\": \"\\u00a0\", \"currency\": \"PEN\"} | holderName",
+            "{\"holderName\": \"\\u200b\", \"currency\": \"PEN\"} | holderName",
             "{\"holderName\": \"Ana\"}                        | currency",
             "{\"holderName\": \"Ana\", \"currency\": \"EUR\"} | currency",
             "{\"holderName\": \"Ana\", \"currency\": \"pen\"} | currency"})

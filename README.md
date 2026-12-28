@@ -18,6 +18,9 @@ docker compose up -d --wait
 - API: `http://localhost:8080/api/v1`
 - Swagger UI: `http://localhost:8080/swagger-ui.html`
 
+Si el puerto 5432 está ocupado, elige otro antes de arrancar, en la misma
+terminal: `export DB_PORT=55432`. Lo usan tanto Docker Compose como la API.
+
 Para usar otra base de datos, define `DB_URL`, `DB_USERNAME` y `DB_PASSWORD`.
 `docker compose down` detiene PostgreSQL; con `-v` también borra los datos.
 
