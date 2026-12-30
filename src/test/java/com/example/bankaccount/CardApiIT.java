@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.bankaccount.support.IntegrationTest;
+import com.example.bankaccount.support.TestCustomers;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -70,9 +71,14 @@ class CardApiIT {
     }
 
     private String openAccount() throws Exception {
+        String customer = body(mvc.perform(post("/api/v1/customers")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(TestCustomers.json(TestCustomers.nextDni(), "Ana", "Pérez")))
+                .andExpect(status().isCreated()));
         String account = body(mvc.perform(post("/api/v1/accounts")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"holderName\": \"Ana Pérez\", \"currency\": \"PEN\"}"))
+                        .content("{\"customerId\": \"%s\", \"currency\": \"PEN\"}"
+                                .formatted(JsonPath.<String>read(customer, "$.id"))))
                 .andExpect(status().isCreated()));
         return JsonPath.read(account, "$.id");
     }

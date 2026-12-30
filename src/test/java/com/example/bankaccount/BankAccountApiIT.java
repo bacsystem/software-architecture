@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.bankaccount.support.IntegrationTest;
+import com.example.bankaccount.support.TestCustomers;
 import com.jayway.jsonpath.JsonPath;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -31,8 +32,8 @@ class BankAccountApiIT {
 
     @Test
     void completesTheDemoFlow() throws Exception {
-        String ana = open("Ana Pérez", "PEN");
-        String luis = open("Luis Soto", "PEN");
+        String ana = open("Ana", "Pérez", "PEN");
+        String luis = open("Luis", "Soto", "PEN");
 
         send("/api/v1/accounts/" + ana + "/deposits", "{\"amount\": \"150.00\"}")
                 .andExpect(status().isCreated())
@@ -58,9 +59,9 @@ class BankAccountApiIT {
 
     @Test
     void rejectedOperationsChangeNothing() throws Exception {
-        String pen = open("Ana Pérez", "PEN");
-        String usd = open("Ana Pérez", "USD");
-        String otherPen = open("Luis Soto", "PEN");
+        String pen = open("Ana", "Pérez", "PEN");
+        String usd = open("Ana", "Pérez", "USD");
+        String otherPen = open("Luis", "Soto", "PEN");
 
         expectRule(transfer(pen, pen, "1"), "SAME_ACCOUNT_TRANSFER");
         expectRule(transfer(pen, usd, "1"), "CURRENCY_MISMATCH");
@@ -81,7 +82,7 @@ class BankAccountApiIT {
                 .containsOnlyKeys("title", "status", "detail", "code", "errors");
         assertThat(JsonPath.<Map<String, Object>>read(body, "$.errors[0]")).containsOnlyKeys("field", "message");
 
-        String account = open("Ana Pérez", "PEN");
+        String account = open("Ana", "Pérez", "PEN");
         for (ResultActions error : List.of(mvc.perform(get("/api/v1/cards/{id}", UUID.randomUUID())),
                 transfer(account, account, "1"))) {
             assertThat(JsonPath.<Map<String, Object>>read(error.andReturn().getResponse().getContentAsString(), "$"))
@@ -98,13 +99,20 @@ class BankAccountApiIT {
                 "/api/v1/accounts", "/api/v1/accounts/{id}", "/api/v1/accounts/{id}/deposits",
                 "/api/v1/accounts/{id}/withdrawals", "/api/v1/accounts/{id}/movements", "/api/v1/transfers",
                 "/api/v1/accounts/{id}/cards", "/api/v1/cards/{cardId}", "/api/v1/cards/{cardId}/block",
-                "/api/v1/cards/{cardId}/unblock", "/api/v1/cards/{cardId}/cancel");
+                "/api/v1/cards/{cardId}/unblock", "/api/v1/cards/{cardId}/cancel", "/api/v1/customers",
+                "/api/v1/customers/{id}", "/api/v1/customers/{id}/contact",
+                "/api/v1/customers/{id}/accounts");
+        for (String request : List.of("CreateCustomerRequest", "ContactRequest")) {
+            String phone = JsonPath.read(docs, "$.components.schemas." + request + ".properties.phone.pattern");
+            assertThat(List.of("987654321", "+51 987-654-321")).allMatch(value -> value.matches(phone));
+            assertThat("887654321").doesNotMatch(phone);
+        }
         mvc.perform(get("/swagger-ui.html")).andExpect(status().is3xxRedirection());
     }
 
     @ParameterizedTest
     @CsvSource(delimiter = '|', nullValues = "-", textBlock = """
-            post | /accounts                  | 201 | -                 | -
+            post | /accounts                  | 201 | CUSTOMER_NOT_FOUND | -
             get  | /accounts/{id}             | 200 | ACCOUNT_NOT_FOUND | -
             post | /accounts/{id}/deposits    | 201 | ACCOUNT_NOT_FOUND | -
             post | /accounts/{id}/withdrawals | 201 | ACCOUNT_NOT_FOUND | INSUFFICIENT_FUNDS
@@ -116,6 +124,10 @@ class BankAccountApiIT {
             post | /cards/{cardId}/block      | 200 | CARD_NOT_FOUND    | CARD_CANCELLED
             post | /cards/{cardId}/unblock    | 200 | CARD_NOT_FOUND    | CARD_CANCELLED
             post | /cards/{cardId}/cancel     | 200 | CARD_NOT_FOUND    | -
+            post | /customers                 | 201 | -                  | CUSTOMER_ALREADY_EXISTS
+            get  | /customers/{id}            | 200 | CUSTOMER_NOT_FOUND | -
+            put  | /customers/{id}/contact    | 200 | CUSTOMER_NOT_FOUND | -
+            get  | /customers/{id}/accounts   | 200 | CUSTOMER_NOT_FOUND | -
             """)
     void documentsTheResponsesOfEachOperation(String method, String path, String success, String notFound,
             String rules) throws Exception {
@@ -143,9 +155,14 @@ class BankAccountApiIT {
                 .containsOnlyKeys("title", "status", "detail", "code", "errors");
     }
 
-    private String open(String holderName, String currency) throws Exception {
+    private String open(String firstNames, String lastNames, String currency) throws Exception {
+        String customer = send("/api/v1/customers",
+                TestCustomers.json(TestCustomers.nextDni(), firstNames, lastNames))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
         String account = send("/api/v1/accounts",
-                "{\"holderName\": \"%s\", \"currency\": \"%s\"}".formatted(holderName, currency))
+                "{\"customerId\": \"%s\", \"currency\": \"%s\"}"
+                        .formatted(JsonPath.<String>read(customer, "$.id"), currency))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         return JsonPath.read(account, "$.id");

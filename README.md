@@ -1,8 +1,12 @@
 # API de cuenta bancaria
 
-API REST de demostración: abre cuentas, deposita, retira, transfiere entre
-cuentas de la misma moneda, consulta los movimientos y emite tarjetas de débito.
-No incluye autenticación.
+API REST de demostración: registra clientes y abre cuentas a su nombre, deposita,
+retira, transfiere entre cuentas de la misma moneda, consulta los movimientos y
+emite tarjetas de débito.
+
+No incluye autenticación: cualquiera que conozca el `id` de un cliente puede ver
+sus datos enmascarados y sus cuentas, cambiar su contacto y abrir cuentas a su
+nombre. Usa solo datos ficticios.
 
 ## Requisitos
 
@@ -45,9 +49,12 @@ API=http://localhost:8080/api/v1
 post() { curl -sS -H 'Content-Type: application/json' -d "$2" "$API$1"; }
 id_of() { sed -E 's/.*"id":"([^"]+)".*/\1/'; }
 
-# Abrir dos cuentas en soles
-ANA=$(post /accounts '{"holderName":"Ana Pérez","currency":"PEN"}' | id_of)
-LUIS=$(post /accounts '{"holderName":"Luis Soto","currency":"PEN"}' | id_of)
+# Registrar dos clientes ficticios y abrirles una cuenta en soles
+customer() { post /customers "{\"documentType\":\"DNI\",\"documentNumber\":\"$1\",\"firstNames\":\"$2\",\"lastNames\":\"$3\",\"phone\":\"$4\",\"email\":\"$5\"}" | id_of; }
+CLI_ANA=$(customer 00000001 Ana Pérez 987654321 ana@example.com)
+CLI_LUIS=$(customer 00000002 Luis Soto 912345678 luis@example.com)
+ANA=$(post /accounts "{\"customerId\":\"$CLI_ANA\",\"currency\":\"PEN\"}" | id_of)
+LUIS=$(post /accounts "{\"customerId\":\"$CLI_LUIS\",\"currency\":\"PEN\"}" | id_of)
 
 # Depositar, retirar y transferir
 post "/accounts/$ANA/deposits" '{"amount":"150.00"}'; echo
@@ -71,10 +78,19 @@ post "/cards/$CARD/cancel" ''; echo
 
 # Tarjetas de la cuenta, con el número enmascarado
 curl -sS "$API/accounts/$ANA/cards"; echo
+
+# Cuentas de Ana y cambio de su contacto
+curl -sS "$API/customers/$CLI_ANA/accounts"; echo
+curl -sS -X PUT -H 'Content-Type: application/json' \
+  -d '{"phone":"911222333","email":"ana.nueva@example.com"}' "$API/customers/$CLI_ANA/contact"; echo
 ```
 
 ## Reglas principales
 
+- Cada cuenta nueva pertenece a un cliente. Las anteriores siguen funcionando sin
+  cliente.
+- No puede haber dos clientes con el mismo tipo y número de documento.
+- El documento, el celular y el correo se muestran siempre enmascarados.
 - Los importes se envían como texto (`"150.00"`), con 12 enteros y 2 decimales
   como máximo. Nunca se redondean.
 - El saldo no puede quedar negativo, tampoco con operaciones simultáneas.
@@ -84,13 +100,18 @@ curl -sS "$API/accounts/$ANA/cards"; echo
   emisión, hay que cancelar la tarjeta y emitir otra.
 - Los errores usan `application/problem+json` con un campo `code` estable.
 
-## Límite conocido
+## Límites conocidos
 
-Si un cliente reintenta tras un corte de red la apertura de una cuenta, un
-depósito, un retiro o una transferencia, la operación puede duplicarse. La mejora
-prevista es una cabecera `Idempotency-Key`.
+Si se reintenta tras un corte de red la apertura de una cuenta, un depósito, un
+retiro o una transferencia, la operación puede duplicarse. La mejora prevista es
+una cabecera `Idempotency-Key`.
 
 Las tarjetas no se duplican: reintentar una emisión responde
 `422 ACTIVE_CARD_EXISTS`, y repetir un bloqueo, desbloqueo o cancelación no cambia
 nada. Si se perdió la respuesta de emisión, `GET /api/v1/accounts/{id}/cards` da el
 `id` de la tarjeta que hay que cancelar.
+
+Los clientes tampoco se duplican: repetir un alta responde
+`422 CUSTOMER_ALREADY_EXISTS`, pero sin devolver el `id`, y la API no permite
+recuperarlo. Por eso, para repetir el recorrido hay que cambiar los documentos o
+empezar con la base de datos vacía.

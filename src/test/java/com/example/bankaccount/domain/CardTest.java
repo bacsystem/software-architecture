@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import com.example.bankaccount.domain.BusinessRuleException.Rule;
+import com.example.bankaccount.support.TestCustomers;
 import java.time.Instant;
 import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
@@ -83,6 +84,7 @@ class CardTest {
 
     private static Card issuedAt(String instant) {
         Instant at = Instant.parse(instant);
-        return new Card(new Account(1, "Ana Pérez", Currency.PEN, at), NUMBER, "fingerprint", at);
+        Account account = new Account(1, TestCustomers.customer("Ana", "Pérez"), Currency.PEN, at);
+        return new Card(account, NUMBER, "fingerprint", at);
     }
 }

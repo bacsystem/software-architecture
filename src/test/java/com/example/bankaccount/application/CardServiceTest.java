@@ -14,6 +14,7 @@ import com.example.bankaccount.domain.Card;
 import com.example.bankaccount.domain.CardNumber;
 import com.example.bankaccount.domain.CardRepository;
 import com.example.bankaccount.domain.Currency;
+import com.example.bankaccount.support.TestCustomers;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
@@ -29,7 +30,8 @@ class CardServiceTest {
         CardRepository cards = mock();
         CardFingerprint fingerprint = mock();
         given(accounts.findByIdForUpdate(accountId))
-                .willReturn(Optional.of(new Account(1, "Ana", Currency.PEN, Instant.now())));
+                .willReturn(Optional.of(
+                        new Account(1, TestCustomers.customer("Ana", "Pérez"), Currency.PEN, Instant.now())));
         given(fingerprint.of(any())).willReturn("repeated", "new");
         given(cards.existsByNumberFingerprint("repeated")).willReturn(true);
         given(cards.save(any(Card.class))).will(returnsFirstArg());
