@@ -98,7 +98,8 @@ class BankAccountApiIT {
                 "/api/v1/accounts", "/api/v1/accounts/{id}", "/api/v1/accounts/{id}/deposits",
                 "/api/v1/accounts/{id}/withdrawals", "/api/v1/accounts/{id}/movements", "/api/v1/transfers",
                 "/api/v1/accounts/{id}/cards", "/api/v1/cards/{cardId}", "/api/v1/cards/{cardId}/block",
-                "/api/v1/cards/{cardId}/unblock", "/api/v1/cards/{cardId}/cancel");
+                "/api/v1/cards/{cardId}/unblock", "/api/v1/cards/{cardId}/cancel", "/api/v1/customers",
+                "/api/v1/customers/{id}", "/api/v1/customers/{id}/contact");
         mvc.perform(get("/swagger-ui.html")).andExpect(status().is3xxRedirection());
     }
 
@@ -116,6 +117,9 @@ class BankAccountApiIT {
             post | /cards/{cardId}/block      | 200 | CARD_NOT_FOUND    | CARD_CANCELLED
             post | /cards/{cardId}/unblock    | 200 | CARD_NOT_FOUND    | CARD_CANCELLED
             post | /cards/{cardId}/cancel     | 200 | CARD_NOT_FOUND    | -
+            post | /customers                 | 201 | -                  | CUSTOMER_ALREADY_EXISTS
+            get  | /customers/{id}            | 200 | CUSTOMER_NOT_FOUND | -
+            put  | /customers/{id}/contact    | 200 | CUSTOMER_NOT_FOUND | -
             """)
     void documentsTheResponsesOfEachOperation(String method, String path, String success, String notFound,
             String rules) throws Exception {

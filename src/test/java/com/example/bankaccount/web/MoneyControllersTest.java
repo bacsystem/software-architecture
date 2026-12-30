@@ -122,7 +122,10 @@ class MoneyControllersTest {
                 "{\"sourceAccountId\": \"" + SOURCE + "\", \"amount\": \"1\"}"))
                 .andExpect(jsonPath("$.errors[0].field").value("targetAccountId"));
         expectValidationError(send("/api/v1/transfers",
-                "{\"sourceAccountId\": \"abc\", \"targetAccountId\": \"" + TARGET + "\", \"amount\": \"1\"}"));
+                "{\"sourceAccountId\": \"abc\", \"targetAccountId\": \"" + TARGET + "\", \"amount\": \"1\"}"))
+                .andExpect(jsonPath("$.errors[0].field").value("sourceAccountId"));
+        expectValidationError(transfer("1"))
+                .andExpect(jsonPath("$.errors[0].field").value("amount"));
     }
 
     @ParameterizedTest

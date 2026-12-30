@@ -3,6 +3,7 @@ package com.example.bankaccount.web;
 import com.example.bankaccount.domain.AccountNotFoundException;
 import com.example.bankaccount.domain.BusinessRuleException;
 import com.example.bankaccount.domain.CardNotFoundException;
+import com.example.bankaccount.domain.CustomerNotFoundException;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,12 +20,15 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+import tools.jackson.databind.exc.MismatchedInputException;
 
 /** Traduce los errores a application/problem+json con un campo "code" estable. */
 @RestControllerAdvice
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
+
+    private static final String INVALID_FORMAT = "Formato no válido";
 
     record FieldProblem(String field, String message) {
     }
@@ -37,6 +41,11 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler
     ProblemDetail handleCardNotFound(CardNotFoundException e) {
         return problem(HttpStatus.NOT_FOUND, "CARD_NOT_FOUND", e.getMessage());
+    }
+
+    @ExceptionHandler
+    ProblemDetail handleCustomerNotFound(CustomerNotFoundException e) {
+        return problem(HttpStatus.NOT_FOUND, "CUSTOMER_NOT_FOUND", e.getMessage());
     }
 
     @ExceptionHandler
@@ -71,13 +80,19 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @Override
     protected ResponseEntity<Object> handleHttpMessageNotReadable(HttpMessageNotReadableException e,
             HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        // Solo los tipos incorrectos: con JSON mal formado, Jackson también puede dar la ruta de un campo.
+        // Su mensaje no se expone, porque puede contener el valor.
+        if (e.getCause() instanceof MismatchedInputException mismatch && !mismatch.getPath().isEmpty()) {
+            return validationError(List.of(
+                    new FieldProblem(mismatch.getPath().getFirst().getPropertyName(), INVALID_FORMAT)));
+        }
         return validationError(List.of());
     }
 
     @Override
     protected ResponseEntity<Object> handleTypeMismatch(TypeMismatchException e,
             HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-        return validationError(List.of(new FieldProblem(e.getPropertyName(), "Formato no válido")));
+        return validationError(List.of(new FieldProblem(e.getPropertyName(), INVALID_FORMAT)));
     }
 
     private static ResponseEntity<Object> validationError(List<FieldProblem> errors) {
