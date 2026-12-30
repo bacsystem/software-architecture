@@ -11,7 +11,9 @@ import com.example.bankaccount.domain.Card;
 import com.example.bankaccount.domain.CardNotFoundException;
 import com.example.bankaccount.domain.CardStatus;
 import com.example.bankaccount.domain.Currency;
+import com.example.bankaccount.domain.CustomerRepository;
 import com.example.bankaccount.support.IntegrationTest;
+import com.example.bankaccount.support.TestCustomers;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,6 +39,9 @@ class CardServiceIT {
 
     @Autowired
     AccountService accounts;
+
+    @Autowired
+    CustomerRepository customers;
 
     @Autowired
     JdbcTemplate jdbc;
@@ -151,7 +156,8 @@ class CardServiceIT {
     }
 
     private UUID account() {
-        return accounts.open("Ana Pérez", Currency.PEN).getId();
+        UUID customer = customers.save(TestCustomers.customer("Ana", "Pérez")).getId();
+        return accounts.open(customer, Currency.PEN).getId();
     }
 
     private void assertActiveCardExists(UUID account) {

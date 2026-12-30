@@ -16,10 +16,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.example.bankaccount.application.AccountService;
 import com.example.bankaccount.application.CustomerService;
 import com.example.bankaccount.application.NewCustomer;
+import com.example.bankaccount.domain.Account;
 import com.example.bankaccount.domain.BusinessRuleException;
 import com.example.bankaccount.domain.BusinessRuleException.Rule;
+import com.example.bankaccount.domain.Currency;
 import com.example.bankaccount.domain.Customer;
 import com.example.bankaccount.domain.CustomerNotFoundException;
 import com.example.bankaccount.domain.DocumentType;
@@ -78,6 +81,9 @@ class CustomerControllerTest {
 
     @MockitoBean
     CustomerService service;
+
+    @MockitoBean
+    AccountService accounts;
 
     @Test
     void createsCustomersWithNormalizedData() throws Exception {
@@ -206,6 +212,37 @@ class CustomerControllerTest {
         mvc.perform(get("/api/v1/customers/abc"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+    }
+
+    @Test
+    void listsTheAccountsOfACustomer() throws Exception {
+        Account account = new Account(1, customer(), Currency.PEN, Instant.parse("2026-12-30T15:04:05Z"));
+        ReflectionTestUtils.setField(account, "id", UUID.fromString("7b0c3c52-6a54-4a43-9f0e-0d6f0f3a1c11"));
+        given(accounts.listByCustomer(ID)).willReturn(List.of(account), List.of());
+
+        mvc.perform(get("/api/v1/customers/{id}/accounts", ID))
+                .andExpect(status().isOk())
+                .andExpect(content().json("""
+                        {"items": [{
+                          "id": "7b0c3c52-6a54-4a43-9f0e-0d6f0f3a1c11",
+                          "accountNumber": "00000000000001",
+                          "holderName": "Ana Pérez",
+                          "currency": "PEN",
+                          "balance": "0.00",
+                          "createdAt": "2026-12-30T15:04:05Z"
+                        }]}
+                        """, JsonCompareMode.STRICT));
+        mvc.perform(get("/api/v1/customers/{id}/accounts", ID))
+                .andExpect(content().json("{\"items\": []}", JsonCompareMode.STRICT));
+    }
+
+    @Test
+    void doesNotListTheAccountsOfAnUnknownCustomer() throws Exception {
+        given(accounts.listByCustomer(ID)).willThrow(new CustomerNotFoundException(ID));
+
+        mvc.perform(get("/api/v1/customers/{id}/accounts", ID))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("CUSTOMER_NOT_FOUND"));
     }
 
     // En DEBUG, Spring registra las excepciones resueltas con los valores rechazados.

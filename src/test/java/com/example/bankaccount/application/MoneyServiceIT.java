@@ -9,10 +9,13 @@ import com.example.bankaccount.domain.AccountRepository;
 import com.example.bankaccount.domain.BusinessRuleException;
 import com.example.bankaccount.domain.BusinessRuleException.Rule;
 import com.example.bankaccount.domain.Currency;
+import com.example.bankaccount.domain.Customer;
+import com.example.bankaccount.domain.CustomerRepository;
 import com.example.bankaccount.domain.Movement;
 import com.example.bankaccount.domain.MovementRepository;
 import com.example.bankaccount.domain.MovementType;
 import com.example.bankaccount.support.IntegrationTest;
+import com.example.bankaccount.support.TestCustomers;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -38,6 +41,9 @@ class MoneyServiceIT {
 
     @Autowired
     AccountRepository accounts;
+
+    @Autowired
+    CustomerRepository customers;
 
     @Autowired
     MovementRepository movements;
@@ -175,7 +181,9 @@ class MoneyServiceIT {
     }
 
     private UUID account(Currency currency, String initialDeposit) {
-        UUID id = accounts.save(new Account(accounts.nextAccountNumber(), "Ana", currency, Instant.now())).getId();
+        Customer customer = customers.save(TestCustomers.customer("Ana", "Pérez"));
+        UUID id = accounts.save(new Account(accounts.nextAccountNumber(), customer, currency, Instant.now()))
+                .getId();
         BigDecimal amount = new BigDecimal(initialDeposit);
         if (amount.signum() > 0) {
             service.deposit(id, amount);

@@ -1,5 +1,6 @@
 package com.example.bankaccount.web;
 
+import com.example.bankaccount.application.AccountService;
 import com.example.bankaccount.application.CustomerService;
 import com.example.bankaccount.domain.Customer;
 import jakarta.validation.Valid;
@@ -23,9 +24,11 @@ import org.springframework.web.bind.annotation.RestController;
 class CustomerController {
 
     private final CustomerService service;
+    private final AccountService accounts;
 
-    CustomerController(CustomerService service) {
+    CustomerController(CustomerService service, AccountService accounts) {
         this.service = service;
+        this.accounts = accounts;
     }
 
     // springdoc no deduce el 201 de ResponseEntity.created; lo toma de @ResponseStatus.
@@ -50,6 +53,12 @@ class CustomerController {
     ResponseEntity<CustomerResponse> changeContact(@PathVariable UUID id,
             @Valid @RequestBody ContactRequest request) {
         return uncached(service.changeContact(id, request.phone(), request.email()));
+    }
+
+    @GetMapping("/{id}/accounts")
+    @ApiErrors({ErrorCode.VALIDATION_ERROR, ErrorCode.CUSTOMER_NOT_FOUND})
+    AccountListResponse accounts(@PathVariable UUID id) {
+        return AccountListResponse.from(accounts.listByCustomer(id));
     }
 
     private static ResponseEntity<CustomerResponse> uncached(Customer customer) {

@@ -15,3 +15,14 @@ CREATE TABLE customer (
             WHEN 'PASSPORT' THEN document_number ~ '^[A-Z0-9]{6,12}$'
         END)
 );
+
+-- Las cuentas anteriores no tienen cliente; las nuevas lo exigen. Un CHECK ... NOT VALID no sirve:
+-- PostgreSQL lo evalúa en cada UPDATE y rechazaría los depósitos en las cuentas anteriores.
+ALTER TABLE account
+    ADD COLUMN customer_id UUID REFERENCES customer (id),
+    ADD COLUMN legacy_holder BOOLEAN NOT NULL DEFAULT true;
+ALTER TABLE account ALTER COLUMN legacy_holder SET DEFAULT false;
+ALTER TABLE account ADD CONSTRAINT account_customer_required
+    CHECK (customer_id IS NOT NULL OR legacy_holder);
+
+CREATE INDEX account_customer_idx ON account (customer_id, created_at DESC, id DESC);

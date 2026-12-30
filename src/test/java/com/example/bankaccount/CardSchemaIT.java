@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import com.example.bankaccount.support.IntegrationTest;
+import com.example.bankaccount.support.TestCustomers;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -67,9 +68,19 @@ class CardSchemaIT {
     private UUID insertAccount() {
         UUID id = UUID.randomUUID();
         jdbc.update("""
-                insert into account (id, account_number, holder_name, currency, balance, created_at)
-                values (?, lpad(nextval('account_number_seq')::text, 14, '0'), 'Ana', 'PEN', 0, now())
-                """, id);
+                insert into account (id, customer_id, account_number, holder_name, currency, balance, created_at)
+                values (?, ?, lpad(nextval('account_number_seq')::text, 14, '0'), 'Ana', 'PEN', 0, now())
+                """, id, insertCustomer());
+        return id;
+    }
+
+    private UUID insertCustomer() {
+        UUID id = UUID.randomUUID();
+        jdbc.update("""
+                insert into customer (id, document_type, document_number, first_names, last_names,
+                                      phone, email, created_at)
+                values (?, 'DNI', ?, 'Ana', 'Pérez', '+51987654321', 'ana@example.com', now())
+                """, id, TestCustomers.nextDni());
         return id;
     }
 

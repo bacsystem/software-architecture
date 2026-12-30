@@ -3,6 +3,7 @@ package com.example.bankaccount.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.bankaccount.support.IntegrationTest;
+import com.example.bankaccount.support.TestCustomers;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -28,6 +29,9 @@ class CardPersistenceIT {
     AccountRepository accounts;
 
     @Autowired
+    CustomerRepository customers;
+
+    @Autowired
     JdbcTemplate jdbc;
 
     @Autowired
@@ -37,7 +41,7 @@ class CardPersistenceIT {
 
     @BeforeEach
     void createAccount() {
-        account = accounts.save(new Account(accounts.nextAccountNumber(), "Ana Pérez", Currency.PEN, NOW));
+        account = openAccount("Ana", "Pérez");
     }
 
     @Test
@@ -118,7 +122,12 @@ class CardPersistenceIT {
     }
 
     private Account otherAccount() {
-        return accounts.save(new Account(accounts.nextAccountNumber(), "Luis", Currency.PEN, NOW));
+        return openAccount("Luis", "Soto");
+    }
+
+    private Account openAccount(String firstNames, String lastNames) {
+        Customer customer = customers.save(TestCustomers.customer(firstNames, lastNames));
+        return accounts.save(new Account(accounts.nextAccountNumber(), customer, Currency.PEN, NOW));
     }
 
     private UUID cancelledCardOf(Account owner, Instant createdAt) {
