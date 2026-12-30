@@ -14,8 +14,28 @@ public final class PersonalData {
     private PersonalData() {
     }
 
+    /** Como strip(), pero quita también los espacios de no separación, habituales al copiar y pegar. */
+    public static String stripSpaces(String text) {
+        if (text == null) {
+            return null;
+        }
+        int start = 0;
+        int end = text.length();
+        while (start < end && isSpace(text.charAt(start))) {
+            start++;
+        }
+        while (end > start && isSpace(text.charAt(end - 1))) {
+            end--;
+        }
+        return text.substring(start, end);
+    }
+
+    private static boolean isSpace(char character) {
+        return Character.isWhitespace(character) || Character.isSpaceChar(character);
+    }
+
     public static String normalizeDocument(String number) {
-        return number == null ? null : number.strip().toUpperCase(Locale.ROOT);
+        return number == null ? null : stripSpaces(number).toUpperCase(Locale.ROOT);
     }
 
     /** Añade +51 solo a los celulares válidos; el resto queda igual para que lo rechace la validación. */
@@ -23,7 +43,7 @@ public final class PersonalData {
         if (phone == null) {
             return null;
         }
-        String compact = phone.replaceAll("[\\s-]", "");
+        String compact = phone.replaceAll("[\\s\\p{Z}-]", "");
         return compact.matches("9[0-9]{8}") ? "+51" + compact : compact;
     }
 

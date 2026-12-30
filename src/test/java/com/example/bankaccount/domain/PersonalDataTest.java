@@ -45,6 +45,7 @@ class PersonalDataTest {
         "987654321,         +51987654321",
         "' 987 654-321 ',   +51987654321",
         "+51 987 654 321,   +51987654321",
+        "\u00a0987\u00a0654321, +51987654321",
         "887654321,         887654321",
         "98765432,          98765432",
         "+1987654321,       +1987654321"})
@@ -53,8 +54,17 @@ class PersonalDataTest {
         assertThat(expected.matches(PersonalData.PHONE_PATTERN)).isEqualTo(expected.startsWith("+519"));
     }
 
+    // strip() conserva el espacio de no separación, habitual al copiar y pegar.
+    @Test
+    void stripsEveryKindOfSpaceFromTheEnds() {
+        assertThat(PersonalData.stripSpaces("\u00a0 \t\u2007Ana\u00a0María\u202f ")).isEqualTo("Ana\u00a0María");
+        assertThat(PersonalData.stripSpaces("\u00a0")).isEmpty();
+        assertThat(PersonalData.normalizeDocument("\u00a0ab1234\u00a0")).isEqualTo("AB1234");
+    }
+
     @Test
     void normalizingKeepsMissingValues() {
+        assertThat(PersonalData.stripSpaces(null)).isNull();
         assertThat(PersonalData.normalizeDocument(null)).isNull();
         assertThat(PersonalData.normalizePhone(null)).isNull();
     }

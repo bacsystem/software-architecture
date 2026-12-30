@@ -1,6 +1,7 @@
 package com.example.bankaccount.web;
 
 import com.example.bankaccount.domain.PersonalData;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -9,7 +10,8 @@ import tools.jackson.databind.annotation.JsonDeserialize;
 
 record ContactRequest(
         @NotNull(message = "Es obligatorio")
-        @Pattern(regexp = PersonalData.PHONE_PATTERN, message = PHONE_MESSAGE)
+        @ValidPhone
+        @Schema(pattern = ValidPhone.INPUT_PATTERN, example = "987654321")
         @JsonDeserialize(using = TextOnlyDeserializer.class)
         String phone,
 
@@ -19,7 +21,6 @@ record ContactRequest(
         @Size(max = 254, message = "Admite 254 caracteres como máximo")
         String email) {
 
-    static final String PHONE_MESSAGE = "Debe ser un celular peruano de 9 dígitos que empiece por 9";
     static final String EMAIL_MESSAGE = "Debe ser un correo válido";
 
     // @Email acepta la cadena vacía y los sustitutos Unicode sueltos, que PostgreSQL no puede guardar.
@@ -27,7 +28,7 @@ record ContactRequest(
 
     ContactRequest {
         phone = PersonalData.normalizePhone(phone);
-        email = email == null ? null : email.strip();
+        email = PersonalData.stripSpaces(email);
     }
 
     /** Sin datos personales: Spring registra las peticiones en DEBUG. */

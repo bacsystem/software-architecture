@@ -3,6 +3,7 @@ package com.example.bankaccount.web;
 import com.example.bankaccount.application.NewCustomer;
 import com.example.bankaccount.domain.DocumentType;
 import com.example.bankaccount.domain.PersonalData;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -32,7 +33,8 @@ record CreateCustomerRequest(
         String lastNames,
 
         @NotNull(message = "Es obligatorio")
-        @Pattern(regexp = PersonalData.PHONE_PATTERN, message = ContactRequest.PHONE_MESSAGE)
+        @ValidPhone
+        @Schema(pattern = ValidPhone.INPUT_PATTERN, example = "987654321")
         @JsonDeserialize(using = TextOnlyDeserializer.class)
         String phone,
 
@@ -49,10 +51,10 @@ record CreateCustomerRequest(
 
     CreateCustomerRequest {
         documentNumber = PersonalData.normalizeDocument(documentNumber);
-        firstNames = firstNames == null ? null : firstNames.strip();
-        lastNames = lastNames == null ? null : lastNames.strip();
+        firstNames = PersonalData.stripSpaces(firstNames);
+        lastNames = PersonalData.stripSpaces(lastNames);
         phone = PersonalData.normalizePhone(phone);
-        email = email == null ? null : email.strip();
+        email = PersonalData.stripSpaces(email);
     }
 
     NewCustomer toNewCustomer() {

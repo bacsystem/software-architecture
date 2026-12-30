@@ -102,6 +102,11 @@ class BankAccountApiIT {
                 "/api/v1/cards/{cardId}/unblock", "/api/v1/cards/{cardId}/cancel", "/api/v1/customers",
                 "/api/v1/customers/{id}", "/api/v1/customers/{id}/contact",
                 "/api/v1/customers/{id}/accounts");
+        for (String request : List.of("CreateCustomerRequest", "ContactRequest")) {
+            String phone = JsonPath.read(docs, "$.components.schemas." + request + ".properties.phone.pattern");
+            assertThat(List.of("987654321", "+51 987-654-321")).allMatch(value -> value.matches(phone));
+            assertThat("887654321").doesNotMatch(phone);
+        }
         mvc.perform(get("/swagger-ui.html")).andExpect(status().is3xxRedirection());
     }
 

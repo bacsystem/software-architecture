@@ -90,8 +90,8 @@ class CustomerControllerTest {
         given(service.create(new NewCustomer(DocumentType.PASSPORT, "AB1234", "Ana", "Pérez", "+51987654321",
                 "Ana@example.com"))).willReturn(customer());
 
-        create(with(Map.of("documentType", "PASSPORT", "documentNumber", " ab1234 ", "firstNames", " Ana ",
-                "lastNames", " Pérez ", "phone", "+51 987-654-321", "email", " Ana@example.com ")))
+        create(with(Map.of("documentType", "PASSPORT", "documentNumber", " ab1234 ", "firstNames", "\u00a0Ana ",
+                "lastNames", " Pérez\u00a0", "phone", "+51 987-654-321", "email", " Ana@example.com\u00a0")))
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", "/api/v1/customers/" + ID))
                 .andExpect(header().string("Cache-Control", "no-store"))
@@ -131,6 +131,7 @@ class CustomerControllerTest {
                 arguments("phone", "887654321"),
                 arguments("phone", "+1 987654321"),
                 arguments("email", "ana"),
+                arguments("email", "a\u0001b"),
                 arguments("email", email(255)));
     }
 
