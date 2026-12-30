@@ -13,7 +13,7 @@
 
     <groupId>com.example</groupId>
     <artifactId>bank-account-api</artifactId>
-    <version>0.2.1-SNAPSHOT</version>
+    <version>0.2.1</version>
     <name>bank-account-api</name>
     <description>Demo REST API for bank accounts and money movements</description>
 
