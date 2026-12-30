@@ -17,6 +17,7 @@ import com.example.bankaccount.domain.BusinessRuleException;
 import com.example.bankaccount.domain.BusinessRuleException.Rule;
 import com.example.bankaccount.domain.Currency;
 import com.example.bankaccount.domain.Movement;
+import com.example.bankaccount.support.TestCustomers;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -122,7 +123,10 @@ class MoneyControllersTest {
                 "{\"sourceAccountId\": \"" + SOURCE + "\", \"amount\": \"1\"}"))
                 .andExpect(jsonPath("$.errors[0].field").value("targetAccountId"));
         expectValidationError(send("/api/v1/transfers",
-                "{\"sourceAccountId\": \"abc\", \"targetAccountId\": \"" + TARGET + "\", \"amount\": \"1\"}"));
+                "{\"sourceAccountId\": \"abc\", \"targetAccountId\": \"" + TARGET + "\", \"amount\": \"1\"}"))
+                .andExpect(jsonPath("$.errors[0].field").value("sourceAccountId"));
+        expectValidationError(transfer("1"))
+                .andExpect(jsonPath("$.errors[0].field").value("amount"));
     }
 
     @ParameterizedTest
@@ -179,7 +183,7 @@ class MoneyControllersTest {
     }
 
     private static Movement movement() {
-        Account account = new Account(1, "Ana Pérez", Currency.PEN, NOW);
+        Account account = new Account(1, TestCustomers.customer("Ana", "Pérez"), Currency.PEN, NOW);
         ReflectionTestUtils.setField(account, "id", SOURCE);
         Movement movement = account.deposit(new BigDecimal("150"), NOW);
         ReflectionTestUtils.setField(movement, "id", 1L);

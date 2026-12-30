@@ -21,6 +21,7 @@ import com.example.bankaccount.domain.Card;
 import com.example.bankaccount.domain.CardNotFoundException;
 import com.example.bankaccount.domain.CardNumber;
 import com.example.bankaccount.domain.Currency;
+import com.example.bankaccount.support.TestCustomers;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -181,7 +182,7 @@ class CardControllerTest {
 
     private static Card card() {
         Instant now = Instant.parse("2026-12-27T15:04:05Z");
-        Account account = new Account(1, "Ana Pérez", Currency.PEN, now);
+        Account account = new Account(1, TestCustomers.customer("Ana", "Pérez"), Currency.PEN, now);
         ReflectionTestUtils.setField(account, "id", ACCOUNT);
         Card card = new Card(account, NUMBER, "fingerprint", now);
         ReflectionTestUtils.setField(card, "id", CARD);

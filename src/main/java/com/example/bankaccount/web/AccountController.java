@@ -28,10 +28,10 @@ class AccountController {
     // springdoc no deduce el 201 de ResponseEntity.created; lo toma de @ResponseStatus.
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @ApiErrors(ErrorCode.VALIDATION_ERROR)
+    @ApiErrors({ErrorCode.VALIDATION_ERROR, ErrorCode.CUSTOMER_NOT_FOUND})
     ResponseEntity<AccountResponse> open(@Valid @RequestBody OpenAccountRequest request) {
         AccountResponse account = AccountResponse.from(
-                service.open(request.holderName(), Currency.valueOf(request.currency())));
+                service.open(request.customerId(), Currency.valueOf(request.currency())));
         return ResponseEntity.created(URI.create("/api/v1/accounts/" + account.id())).body(account);
     }
 

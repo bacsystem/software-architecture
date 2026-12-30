@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -137,9 +138,11 @@ class ApiExceptionHandlerTest {
                 .andExpect(jsonPath("$.errors[0].message").value("Es obligatorio"));
     }
 
-    @Test
-    void reportsMalformedJson() throws Exception {
-        mvc.perform(post("/failing/body").contentType(MediaType.APPLICATION_JSON).content("{"))
+    // Jackson también da la ruta del campo cuando el JSON se corta dentro de un valor.
+    @ParameterizedTest
+    @ValueSource(strings = {"{", "{\"name\": ", "{\"name\": \"An", "{\"name\": \"A\\q\"}", "[]"})
+    void reportsMalformedJson(String body) throws Exception {
+        mvc.perform(post("/failing/body").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
                 .andExpect(jsonPath("$.errors").doesNotExist());

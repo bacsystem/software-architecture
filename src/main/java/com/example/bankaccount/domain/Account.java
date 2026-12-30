@@ -26,6 +26,10 @@ public class Account {
     @Column(name = "account_number", nullable = false, updatable = false, length = 14)
     private String accountNumber;
 
+    /** Nulo solo en las cuentas anteriores al registro de clientes. */
+    @Column(name = "customer_id", updatable = false)
+    private UUID customerId;
+
     @Column(name = "holder_name", nullable = false, length = 120)
     private String holderName;
 
@@ -42,9 +46,10 @@ public class Account {
     protected Account() {
     }
 
-    public Account(long number, String holderName, Currency currency, Instant createdAt) {
+    public Account(long number, Customer customer, Currency currency, Instant createdAt) {
         this.accountNumber = String.format(Locale.ROOT, "%014d", number);
-        this.holderName = holderName;
+        this.customerId = customer.getId();
+        this.holderName = customer.holderName();
         this.currency = currency;
         this.balance = Money.ZERO;
         this.createdAt = createdAt;
@@ -87,6 +92,10 @@ public class Account {
 
     public String getAccountNumber() {
         return accountNumber;
+    }
+
+    public UUID getCustomerId() {
+        return customerId;
     }
 
     public String getHolderName() {

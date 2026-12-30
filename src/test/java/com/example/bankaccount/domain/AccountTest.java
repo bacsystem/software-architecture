@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 import com.example.bankaccount.domain.BusinessRuleException.Rule;
+import com.example.bankaccount.support.TestCustomers;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Locale;
@@ -15,7 +16,7 @@ class AccountTest {
 
     private static final Instant NOW = Instant.parse("2026-12-27T15:04:05Z");
 
-    private final Account account = new Account(42, "Ana Pérez", Currency.PEN, NOW);
+    private final Account account = new Account(42, TestCustomers.customer("Ana", "Pérez"), Currency.PEN, NOW);
 
     @Test
     void opensWithZeroBalanceAndPaddedNumber() {
@@ -29,7 +30,7 @@ class AccountTest {
         Locale original = Locale.getDefault();
         Locale.setDefault(Locale.forLanguageTag("ar-EG"));
         try {
-            assertThat(new Account(42, "Ana Pérez", Currency.PEN, NOW).getAccountNumber())
+            assertThat(new Account(42, TestCustomers.customer("Ana", "Pérez"), Currency.PEN, NOW).getAccountNumber())
                     .isEqualTo("00000000000042");
         } finally {
             Locale.setDefault(original);

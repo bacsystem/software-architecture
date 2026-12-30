@@ -1,6 +1,7 @@
 package com.example.bankaccount.domain;
 
 import jakarta.persistence.LockModeType;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -16,4 +17,6 @@ public interface AccountRepository extends JpaRepository<Account, UUID> {
 
     @Query(value = "select nextval('account_number_seq')", nativeQuery = true)
     long nextAccountNumber();
+
+    List<Account> findByCustomerIdOrderByCreatedAtDescIdDesc(UUID customerId);
 }

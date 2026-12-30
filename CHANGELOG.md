@@ -3,6 +3,21 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 El proyecto sigue [SemVer](https://semver.org/lang/es/).
 
+## [Unreleased]
+
+### Added
+
+- Clientes: alta, consulta, cambio de celular y correo, y lista de sus cuentas. El
+  documento no se repite y los datos personales se muestran enmascarados.
+
+### Changed
+
+- **Incompatible:** `POST /api/v1/accounts` exige `customerId` e ignora `holderName`.
+  Para adaptarse, crea el cliente con `POST /api/v1/customers` y envía su `id`. Las
+  cuentas existentes siguen funcionando sin cliente.
+- Los errores `400` indican el campo también cuando el dato tiene un tipo incorrecto,
+  por ejemplo un importe numérico o un identificador mal formado en una transferencia.
+
 ## [0.1.0] - 2026-12-30
 
 Primera versión.
