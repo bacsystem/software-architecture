@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException
 
 import java.security.SecureRandom;
 import java.util.List;
+import java.util.Locale;
 import java.util.Random;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.RepeatedTest;
@@ -63,6 +64,18 @@ class CardNumberTest {
             assertThat(values.stream().map(value -> value.charAt(index)).distinct())
                     .as("position %d", position)
                     .hasSize(10);
+        }
+    }
+
+    // Con ar-EG, String.format sin Locale produce dígitos arábigo-índicos.
+    @Test
+    void generatesAsciiDigitsWhateverTheDefaultLocale() {
+        Locale original = Locale.getDefault();
+        Locale.setDefault(Locale.forLanguageTag("ar-EG"));
+        try {
+            assertThat(CardNumber.random(new Random(1)).value()).matches("999999[0-9]{10}");
+        } finally {
+            Locale.setDefault(original);
         }
     }
 

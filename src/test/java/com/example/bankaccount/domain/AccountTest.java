@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException
 import com.example.bankaccount.domain.BusinessRuleException.Rule;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Locale;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -20,6 +21,19 @@ class AccountTest {
     void opensWithZeroBalanceAndPaddedNumber() {
         assertThat(account.getBalance()).isEqualTo("0.00");
         assertThat(account.getAccountNumber()).isEqualTo("00000000000042");
+    }
+
+    // Con ar-EG, String.format sin Locale produce dígitos arábigo-índicos.
+    @Test
+    void numbersTheAccountWithAsciiDigitsWhateverTheDefaultLocale() {
+        Locale original = Locale.getDefault();
+        Locale.setDefault(Locale.forLanguageTag("ar-EG"));
+        try {
+            assertThat(new Account(42, "Ana Pérez", Currency.PEN, NOW).getAccountNumber())
+                    .isEqualTo("00000000000042");
+        } finally {
+            Locale.setDefault(original);
+        }
     }
 
     @Test

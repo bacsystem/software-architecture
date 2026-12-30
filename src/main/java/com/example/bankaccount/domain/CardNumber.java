@@ -1,5 +1,6 @@
 package com.example.bankaccount.domain;
 
+import java.util.Locale;
 import java.util.random.RandomGenerator;
 
 /** Número de tarjeta completo. No debe guardarse ni registrarse en logs. */
@@ -18,7 +19,7 @@ public record CardNumber(String value) {
     }
 
     public static CardNumber random(RandomGenerator random) {
-        String payload = FICTITIOUS_PREFIX + "%09d".formatted(random.nextInt(RANDOM_PART_BOUND));
+        String payload = FICTITIOUS_PREFIX + String.format(Locale.ROOT, "%09d", random.nextInt(RANDOM_PART_BOUND));
         return new CardNumber(payload + checkDigit(payload));
     }
 

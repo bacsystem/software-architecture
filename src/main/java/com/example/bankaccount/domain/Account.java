@@ -11,6 +11,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Locale;
 import java.util.UUID;
 
 /** Cuenta bancaria. Todo cambio de saldo devuelve el movimiento que hay que guardar. */
@@ -42,7 +43,7 @@ public class Account {
     }
 
     public Account(long number, String holderName, Currency currency, Instant createdAt) {
-        this.accountNumber = "%014d".formatted(number);
+        this.accountNumber = String.format(Locale.ROOT, "%014d", number);
         this.holderName = holderName;
         this.currency = currency;
         this.balance = Money.ZERO;
