@@ -21,7 +21,10 @@ docker compose up -d --wait
 ```
 
 - API: `http://localhost:8080/api/v1`
-- Swagger UI: `http://localhost:8080/swagger-ui.html`
+- Swagger UI: `http://localhost:8080/swagger-ui.html`, con datos de prueba ya escritos.
+  Los `id` se copian de las respuestas anteriores.
+
+Usa `http://`: la API no habla HTTPS.
 
 Si el puerto 5432 está ocupado, elige otro antes de arrancar, en la misma
 terminal: `export DB_PORT=55432`. Lo usan tanto Docker Compose como la API.
@@ -84,6 +87,35 @@ curl -sS "$API/customers/$CLI_ANA/accounts"; echo
 curl -sS -X PUT -H 'Content-Type: application/json' \
   -d '{"phone":"911222333","email":"ana.nueva@example.com"}' "$API/customers/$CLI_ANA/contact"; echo
 ```
+
+## Colección de Postman
+
+Importa `postman/bank-account-api.postman_collection.json` en Postman. Cada petición
+funciona por separado y se puede repetir: su pre-request crea el cliente, la cuenta,
+el saldo o la tarjeta que falten, y su post-response comprueba la respuesta y guarda
+el `id` para las demás. Si la API no está en `http://localhost:8080`, cambia la
+variable `baseUrl`.
+
+Para ejecutarla entera desde la terminal, con la API en marcha y Node.js instalado:
+
+```bash
+npx newman run postman/bank-account-api.postman_collection.json
+```
+
+Crea clientes, cuentas y movimientos de prueba en la base de datos que use la API. La
+petición que emite una tarjeta cancela antes la vigente de esa cuenta.
+
+### Al añadir o cambiar un endpoint
+
+La colección se genera desde OpenAPI; no la edites a mano.
+
+1. Pon `@Schema(example = "...")` en los campos nuevos. Es también el dato de prueba
+   que muestra Swagger UI.
+2. Ejecuta `./mvnw verify`. Si la colección no está al día, el test
+   `PostmanCollectionIT` la actualiza y falla una vez; revisa el cambio y repite.
+3. Si el endpoint necesita pasos propios, añádelos en
+   `postman/scripts/<método>-<ruta>.pre-request.js` o `.post-response.js`, por ejemplo
+   `post-accounts-id-cards.pre-request.js`, y repite el paso 2.
 
 ## Reglas principales
 

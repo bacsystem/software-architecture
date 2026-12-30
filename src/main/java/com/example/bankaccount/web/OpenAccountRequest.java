@@ -1,5 +1,6 @@
 package com.example.bankaccount.web;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import java.util.UUID;
@@ -10,5 +11,6 @@ record OpenAccountRequest(
 
         @NotNull(message = "Es obligatoria")
         @Pattern(regexp = "PEN|USD", message = "Debe ser PEN o USD")
+        @Schema(example = "PEN")
         String currency) {
 }
