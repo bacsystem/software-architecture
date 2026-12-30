@@ -27,7 +27,9 @@ Para usar otra base de datos, define `DB_URL`, `DB_USERNAME` y `DB_PASSWORD`.
 
 Fuera de la demo, define `CARD_FINGERPRINT_KEY` con un valor secreto. Es la clave
 de la huella que detecta números de tarjeta repetidos; si la cambias, los números
-anteriores dejan de detectarse.
+anteriores dejan de detectarse. Con la clave de la demo, que es pública, quien
+acceda a la tabla `card` podría deducir los números completos; la API lo avisa en
+el log al arrancar.
 
 ## Tests
 
@@ -84,5 +86,11 @@ curl -sS "$API/accounts/$ANA/cards"; echo
 
 ## Límite conocido
 
-Si un cliente reintenta un `POST` tras un corte de red, la operación puede
-duplicarse. La mejora prevista es una cabecera `Idempotency-Key`.
+Si un cliente reintenta tras un corte de red la apertura de una cuenta, un
+depósito, un retiro o una transferencia, la operación puede duplicarse. La mejora
+prevista es una cabecera `Idempotency-Key`.
+
+Las tarjetas no se duplican: reintentar una emisión responde
+`422 ACTIVE_CARD_EXISTS`, y repetir un bloqueo, desbloqueo o cancelación no cambia
+nada. Si se perdió la respuesta de emisión, `GET /api/v1/accounts/{id}/cards` da el
+`id` de la tarjeta que hay que cancelar.
