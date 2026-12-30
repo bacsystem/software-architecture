@@ -6,12 +6,16 @@ import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException
 import com.example.bankaccount.domain.CardNumber;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
+@ExtendWith(OutputCaptureExtension.class)
 class CardFingerprintTest {
 
     private static final CardNumber NUMBER = new CardNumber("9999991234567893");
@@ -52,6 +56,23 @@ class CardFingerprintTest {
     void takesTheKeyFromTheEnvironment() {
         application.withPropertyValues("CARD_FINGERPRINT_KEY=test-key").run(context ->
                 assertThat(context.getBean(CardFingerprint.class).of(NUMBER)).isEqualTo(TEST_KEY_FINGERPRINT));
+    }
+
+    // Sin definir la variable: también comprueba que la clave de application.yaml es la que se detecta.
+    @Test
+    void warnsWhenTheDemoKeyIsInUse(CapturedOutput output) {
+        application.run(context -> {
+            assertThat(context).hasNotFailed();
+            assertThat(output).contains("WARN").contains("CARD_FINGERPRINT_KEY");
+        });
+    }
+
+    @Test
+    void doesNotWarnWithAnOwnKey(CapturedOutput output) {
+        application.withPropertyValues("CARD_FINGERPRINT_KEY=test-key").run(context -> {
+            assertThat(context).hasNotFailed();
+            assertThat(output).doesNotContain("CARD_FINGERPRINT_KEY");
+        });
     }
 
     @Test

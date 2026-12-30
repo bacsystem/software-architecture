@@ -6,6 +6,8 @@ import java.security.GeneralSecurityException;
 import java.util.HexFormat;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -13,13 +15,19 @@ import org.springframework.stereotype.Component;
 @Component
 class CardFingerprint {
 
+    private static final Logger log = LoggerFactory.getLogger(CardFingerprint.class);
     private static final String ALGORITHM = "HmacSHA256";
+    // Valor por defecto de application.yaml.
+    private static final String DEMO_KEY = "demo-only-fingerprint-key";
 
     private final SecretKeySpec key;
 
     CardFingerprint(@Value("${cards.fingerprint-key}") String key) {
         if (key.isBlank()) {
             throw new IllegalArgumentException("CARD_FINGERPRINT_KEY no puede estar vacía");
+        }
+        if (key.equals(DEMO_KEY)) {
+            log.warn("Se usa la clave pública de la demo: define CARD_FINGERPRINT_KEY con un valor secreto");
         }
         this.key = new SecretKeySpec(key.getBytes(StandardCharsets.UTF_8), ALGORITHM);
     }
