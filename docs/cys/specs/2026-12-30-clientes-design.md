@@ -96,7 +96,8 @@ Todos son obligatorios. Primero se normalizan y después se validan.
   cliente final.
 - El celular y el correo pueden repetirse: no se verifican, y si fueran únicos
   cualquiera podría ocupar los de otra persona.
-- Documento y celular deben llegar como texto; un número JSON se rechaza.
+- Documento, nombres, apellidos y celular deben llegar como texto; un número JSON
+  se rechaza.
 
 ### Alta
 
@@ -176,6 +177,11 @@ cuenta para transferirle dinero llegaría a los datos de su titular.
 Los datos ausentes o no válidos responden `400 VALIDATION_ERROR` e indican el
 campo. Si `documentType` no es válido, no se evalúa el formato de
 `documentNumber`.
+
+El campo también se indica cuando el dato tiene un tipo incorrecto, como un número
+en lugar de texto o un UUID mal formado. Esto se aplica a toda la API, incluidos
+los importes y las transferencias, que hasta ahora no lo indicaban. El JSON mal
+formado sigue respondiendo sin `errors`.
 
 ## 6. Datos personales
 
