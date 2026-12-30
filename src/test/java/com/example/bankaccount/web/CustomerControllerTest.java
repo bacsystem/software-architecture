@@ -216,6 +216,15 @@ class CustomerControllerTest {
     }
 
     @Test
+    void reportsMalformedJsonWithoutNamingAField() throws Exception {
+        mvc.perform(put("/api/v1/customers/{id}/contact", ID).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"phone\": 98x, \"email\": \"ana@example.com\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.errors").doesNotExist());
+    }
+
+    @Test
     void listsTheAccountsOfACustomer() throws Exception {
         Account account = new Account(1, customer(), Currency.PEN, Instant.parse("2026-12-30T15:04:05Z"));
         ReflectionTestUtils.setField(account, "id", UUID.fromString("7b0c3c52-6a54-4a43-9f0e-0d6f0f3a1c11"));
@@ -223,6 +232,7 @@ class CustomerControllerTest {
 
         mvc.perform(get("/api/v1/customers/{id}/accounts", ID))
                 .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
                 .andExpect(content().json("""
                         {"items": [{
                           "id": "7b0c3c52-6a54-4a43-9f0e-0d6f0f3a1c11",

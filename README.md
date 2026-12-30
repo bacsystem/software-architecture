@@ -90,11 +90,17 @@ curl -sS -X PUT -H 'Content-Type: application/json' \
 
 ## Colección de Postman
 
-Importa `postman/bank-account-api.postman_collection.json` en Postman. Cada petición
-funciona por separado y se puede repetir: su pre-request crea el cliente, la cuenta,
-el saldo o la tarjeta que falten, y su post-response comprueba la respuesta y guarda
-el `id` para las demás. Si la API no está en `http://localhost:8080`, cambia la
-variable `baseUrl`.
+Importa en Postman estos dos archivos y elige el entorno «Cuenta bancaria - local»:
+
+- `postman/bank-account-api.postman_collection.json`: las peticiones, con sus scripts.
+- `postman/local.postman_environment.json`: la dirección de la API, en `baseUrl`. Para
+  otro servidor, duplica el entorno y cambia ese valor.
+
+La carpeta `postman/scripts` no se importa: la colección ya incluye su contenido.
+
+Cada petición funciona por separado y se puede repetir: su pre-request crea el
+cliente, la cuenta, el saldo o la tarjeta que falten, y su post-response comprueba la
+respuesta y guarda el `id` para las demás, en las variables de la colección.
 
 Para ejecutarla entera desde la terminal, con la API en marcha y Node.js instalado:
 
