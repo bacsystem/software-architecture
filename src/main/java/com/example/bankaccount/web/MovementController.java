@@ -31,18 +31,21 @@ class MovementController {
 
     @PostMapping("/deposits")
     @ResponseStatus(HttpStatus.CREATED)
+    @ApiErrors({ErrorCode.VALIDATION_ERROR, ErrorCode.ACCOUNT_NOT_FOUND})
     MovementResponse deposit(@PathVariable UUID id, @Valid @RequestBody AmountRequest request) {
         return MovementResponse.from(money.deposit(id, Money.parse(request.amount())));
     }
 
     @PostMapping("/withdrawals")
     @ResponseStatus(HttpStatus.CREATED)
+    @ApiErrors({ErrorCode.VALIDATION_ERROR, ErrorCode.ACCOUNT_NOT_FOUND, ErrorCode.INSUFFICIENT_FUNDS})
     MovementResponse withdraw(@PathVariable UUID id, @Valid @RequestBody AmountRequest request) {
         return MovementResponse.from(money.withdraw(id, Money.parse(request.amount())));
     }
 
     // El tope de page evita que el desplazamiento (page * size) desborde un int.
     @GetMapping("/movements")
+    @ApiErrors({ErrorCode.VALIDATION_ERROR, ErrorCode.ACCOUNT_NOT_FOUND})
     MovementPageResponse movements(@PathVariable UUID id,
             @RequestParam(defaultValue = "0")
             @Min(value = 0, message = "Debe ser 0 o más")
