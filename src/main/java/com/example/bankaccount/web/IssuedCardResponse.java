@@ -1,13 +1,21 @@
 package com.example.bankaccount.web;
 
 import com.example.bankaccount.application.IssuedCard;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 
 /** Única respuesta que incluye el número completo. */
-record IssuedCardResponse(UUID id, UUID accountId, String holderName, String cardNumber, String maskedNumber,
-        LocalDate expiresOn, String status, Instant createdAt) {
+record IssuedCardResponse(
+        UUID id,
+        UUID accountId,
+        @Schema(example = "Ana Pérez") String holderName,
+        @Schema(example = "9999991234567893") String cardNumber,
+        @Schema(example = "**** **** **** 7893") String maskedNumber,
+        LocalDate expiresOn,
+        @Schema(example = "ACTIVE") String status,
+        Instant createdAt) {
 
     static IssuedCardResponse from(IssuedCard issued) {
         CardResponse card = CardResponse.from(issued.card());

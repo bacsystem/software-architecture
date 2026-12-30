@@ -19,6 +19,7 @@ record ContactRequest(
         @Email(message = EMAIL_MESSAGE)
         @Pattern(regexp = EMAIL_TEXT, message = EMAIL_MESSAGE)
         @Size(max = 254, message = "Admite 254 caracteres como máximo")
+        @Schema(example = "ana.nueva@example.com")
         String email) {
 
     static final String EMAIL_MESSAGE = "Debe ser un correo válido";

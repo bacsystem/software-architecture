@@ -3,6 +3,14 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 El proyecto sigue [SemVer](https://semver.org/lang/es/).
 
+## [0.2.1] - 2026-12-30
+
+### Added
+
+- Datos de prueba en Swagger UI para las peticiones y las respuestas.
+- Colección de Postman con pre-request y post-response en cada petición. Se genera
+  desde OpenAPI, y un test avisa y la actualiza cuando cambia la API.
+
 ## [0.2.0] - 2026-12-30
 
 ### Added

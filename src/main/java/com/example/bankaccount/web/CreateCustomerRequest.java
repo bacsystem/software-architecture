@@ -14,22 +14,26 @@ import tools.jackson.databind.annotation.JsonDeserialize;
 record CreateCustomerRequest(
         @NotNull(message = "Es obligatorio")
         @Pattern(regexp = "DNI|CE|PASSPORT", message = "Debe ser DNI, CE o PASSPORT")
+        @Schema(example = "DNI")
         String documentType,
 
         @NotNull(message = "Es obligatorio")
         @JsonDeserialize(using = TextOnlyDeserializer.class)
+        @Schema(example = "00000003")
         String documentNumber,
 
         @NotNull(message = "Es obligatorio")
         @Pattern(regexp = VALID_NAME, message = NAME_MESSAGE)
         @Size(max = 50, message = "Admite 50 caracteres como máximo")
         @JsonDeserialize(using = TextOnlyDeserializer.class)
+        @Schema(example = "Ana")
         String firstNames,
 
         @NotNull(message = "Es obligatorio")
         @Pattern(regexp = VALID_NAME, message = NAME_MESSAGE)
         @Size(max = 60, message = "Admite 60 caracteres como máximo")
         @JsonDeserialize(using = TextOnlyDeserializer.class)
+        @Schema(example = "Pérez")
         String lastNames,
 
         @NotNull(message = "Es obligatorio")
@@ -42,6 +46,7 @@ record CreateCustomerRequest(
         @Email(message = ContactRequest.EMAIL_MESSAGE)
         @Pattern(regexp = ContactRequest.EMAIL_TEXT, message = ContactRequest.EMAIL_MESSAGE)
         @Size(max = 254, message = "Admite 254 caracteres como máximo")
+        @Schema(example = "ana@example.com")
         String email) {
 
     // PostgreSQL no puede guardar el carácter nulo ni los sustitutos Unicode sueltos.
