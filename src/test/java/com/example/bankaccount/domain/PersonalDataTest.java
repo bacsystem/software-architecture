@@ -75,7 +75,9 @@ class PersonalDataTest {
         assertThat(PersonalData.maskDocument("AB1234")).isEqualTo("***234");
         assertThat(PersonalData.maskPhone("+51987654321")).isEqualTo("******321");
         assertThat(PersonalData.maskEmail("ana@example.com")).isEqualTo("a***@example.com");
-        assertThat(PersonalData.maskEmail("a@example.com")).isEqualTo("a***@example.com");
+        assertThat(PersonalData.maskEmail("an@example.com")).isEqualTo("a***@example.com");
+        assertThat(PersonalData.maskEmail("a@example.com")).isEqualTo("***@example.com");
+        assertThat(PersonalData.maskEmail("\uD83D\uDE00@example.com")).isEqualTo("***@example.com");
         assertThat(PersonalData.maskEmail("\"a@b\"@example.com")).isEqualTo("\"***@example.com");
     }
 }

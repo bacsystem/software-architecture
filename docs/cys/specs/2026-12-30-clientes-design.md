@@ -155,10 +155,11 @@ Cliente, siempre con `Cache-Control: no-store`:
 
 - Documento: solo los 3 últimos caracteres; el resto, un `*` por carácter.
 - Celular: los 9 dígitos nacionales, con solo los 3 últimos visibles.
-- Correo: la primera letra, `***` y el dominio.
+- Correo: la primera letra, `***` y el dominio. Si antes de la `@` solo hay una
+  letra, tampoco se muestra: `***@example.com`.
 
-Lista de cuentas, sin paginar, como la de tarjetas. Cada elemento es la respuesta
-de cuenta actual:
+Lista de cuentas, sin paginar, como la de tarjetas, también con
+`Cache-Control: no-store`. Cada elemento es la respuesta de cuenta actual:
 
 ```json
 { "items": [] }

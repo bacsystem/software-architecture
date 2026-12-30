@@ -2,7 +2,6 @@ package com.example.bankaccount.web;
 
 import com.example.bankaccount.application.AccountService;
 import com.example.bankaccount.application.CustomerService;
-import com.example.bankaccount.domain.Customer;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.UUID;
@@ -18,7 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Las respuestas con datos del cliente llevan no-store: ninguna caché debe conservarlas. */
+/** Las respuestas llevan datos del cliente y por eso no-store: ninguna caché debe conservarlas. */
 @RestController
 @RequestMapping("/api/v1/customers")
 class CustomerController {
@@ -45,23 +44,24 @@ class CustomerController {
     @GetMapping("/{id}")
     @ApiErrors({ErrorCode.VALIDATION_ERROR, ErrorCode.CUSTOMER_NOT_FOUND})
     ResponseEntity<CustomerResponse> get(@PathVariable UUID id) {
-        return uncached(service.get(id));
+        return uncached(CustomerResponse.from(service.get(id)));
     }
 
     @PutMapping("/{id}/contact")
     @ApiErrors({ErrorCode.VALIDATION_ERROR, ErrorCode.CUSTOMER_NOT_FOUND})
     ResponseEntity<CustomerResponse> changeContact(@PathVariable UUID id,
             @Valid @RequestBody ContactRequest request) {
-        return uncached(service.changeContact(id, request.phone(), request.email()));
+        return uncached(CustomerResponse.from(
+                service.changeContact(id, request.phone(), request.email())));
     }
 
     @GetMapping("/{id}/accounts")
     @ApiErrors({ErrorCode.VALIDATION_ERROR, ErrorCode.CUSTOMER_NOT_FOUND})
-    AccountListResponse accounts(@PathVariable UUID id) {
-        return AccountListResponse.from(accounts.listByCustomer(id));
+    ResponseEntity<AccountListResponse> accounts(@PathVariable UUID id) {
+        return uncached(AccountListResponse.from(accounts.listByCustomer(id)));
     }
 
-    private static ResponseEntity<CustomerResponse> uncached(Customer customer) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(CustomerResponse.from(customer));
+    private static <T> ResponseEntity<T> uncached(T body) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(body);
     }
 }
