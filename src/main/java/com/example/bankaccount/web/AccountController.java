@@ -28,6 +28,7 @@ class AccountController {
     // springdoc no deduce el 201 de ResponseEntity.created; lo toma de @ResponseStatus.
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @ApiErrors(ErrorCode.VALIDATION_ERROR)
     ResponseEntity<AccountResponse> open(@Valid @RequestBody OpenAccountRequest request) {
         AccountResponse account = AccountResponse.from(
                 service.open(request.holderName(), Currency.valueOf(request.currency())));
@@ -35,6 +36,7 @@ class AccountController {
     }
 
     @GetMapping("/{id}")
+    @ApiErrors({ErrorCode.VALIDATION_ERROR, ErrorCode.ACCOUNT_NOT_FOUND})
     AccountResponse get(@PathVariable UUID id) {
         return AccountResponse.from(service.get(id));
     }

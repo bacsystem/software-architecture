@@ -22,6 +22,8 @@ class TransferController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @ApiErrors({ErrorCode.VALIDATION_ERROR, ErrorCode.ACCOUNT_NOT_FOUND, ErrorCode.SAME_ACCOUNT_TRANSFER,
+            ErrorCode.CURRENCY_MISMATCH, ErrorCode.INSUFFICIENT_FUNDS})
     TransferResponse transfer(@Valid @RequestBody TransferRequest request) {
         return TransferResponse.from(money.transfer(request.sourceAccountId(), request.targetAccountId(),
                 Money.parse(request.amount())));

@@ -8,9 +8,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.example.bankaccount.support.IntegrationTest;
 import com.jayway.jsonpath.JsonPath;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -66,6 +73,23 @@ class BankAccountApiIT {
     }
 
     @Test
+    void errorsHaveTheDocumentedFields() throws Exception {
+        String body = send("/api/v1/accounts", "{}").andExpect(status().isBadRequest())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(JsonPath.<Map<String, Object>>read(body, "$"))
+                .containsOnlyKeys("title", "status", "detail", "code", "errors");
+        assertThat(JsonPath.<Map<String, Object>>read(body, "$.errors[0]")).containsOnlyKeys("field", "message");
+
+        String account = open("Ana Pérez", "PEN");
+        for (ResultActions error : List.of(mvc.perform(get("/api/v1/cards/{id}", UUID.randomUUID())),
+                transfer(account, account, "1"))) {
+            assertThat(JsonPath.<Map<String, Object>>read(error.andReturn().getResponse().getContentAsString(), "$"))
+                    .containsOnlyKeys("title", "status", "detail", "code");
+        }
+    }
+
+    @Test
     void publishesTheApiDocumentation() throws Exception {
         String docs = mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
@@ -75,12 +99,48 @@ class BankAccountApiIT {
                 "/api/v1/accounts/{id}/withdrawals", "/api/v1/accounts/{id}/movements", "/api/v1/transfers",
                 "/api/v1/accounts/{id}/cards", "/api/v1/cards/{cardId}", "/api/v1/cards/{cardId}/block",
                 "/api/v1/cards/{cardId}/unblock", "/api/v1/cards/{cardId}/cancel");
-        for (String path : List.of("/api/v1/accounts", "/api/v1/accounts/{id}/deposits",
-                "/api/v1/accounts/{id}/withdrawals", "/api/v1/transfers", "/api/v1/accounts/{id}/cards")) {
-            assertThat(JsonPath.<Map<String, Object>>read(docs, "$.paths['" + path + "'].post.responses"))
-                    .as(path).containsOnlyKeys("201");
-        }
         mvc.perform(get("/swagger-ui.html")).andExpect(status().is3xxRedirection());
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', nullValues = "-", textBlock = """
+            post | /accounts                  | 201 | -                 | -
+            get  | /accounts/{id}             | 200 | ACCOUNT_NOT_FOUND | -
+            post | /accounts/{id}/deposits    | 201 | ACCOUNT_NOT_FOUND | -
+            post | /accounts/{id}/withdrawals | 201 | ACCOUNT_NOT_FOUND | INSUFFICIENT_FUNDS
+            get  | /accounts/{id}/movements   | 200 | ACCOUNT_NOT_FOUND | -
+            post | /transfers                 | 201 | ACCOUNT_NOT_FOUND | SAME_ACCOUNT_TRANSFER CURRENCY_MISMATCH INSUFFICIENT_FUNDS
+            post | /accounts/{id}/cards       | 201 | ACCOUNT_NOT_FOUND | ACTIVE_CARD_EXISTS
+            get  | /accounts/{id}/cards       | 200 | ACCOUNT_NOT_FOUND | -
+            get  | /cards/{cardId}            | 200 | CARD_NOT_FOUND    | -
+            post | /cards/{cardId}/block      | 200 | CARD_NOT_FOUND    | CARD_CANCELLED
+            post | /cards/{cardId}/unblock    | 200 | CARD_NOT_FOUND    | CARD_CANCELLED
+            post | /cards/{cardId}/cancel     | 200 | CARD_NOT_FOUND    | -
+            """)
+    void documentsTheResponsesOfEachOperation(String method, String path, String success, String notFound,
+            String rules) throws Exception {
+        Map<String, String> errors = new HashMap<>();
+        errors.put("400", "VALIDATION_ERROR");
+        errors.put("404", notFound);
+        errors.put("422", rules);
+        errors.values().removeIf(Objects::isNull);
+        String docs = mvc.perform(get("/v3/api-docs")).andReturn().getResponse().getContentAsString();
+        Map<String, Object> responses = JsonPath.read(docs,
+                "$.paths['/api/v1" + path + "']." + method + ".responses");
+
+        Set<String> statuses = new HashSet<>(errors.keySet());
+        statuses.add(success);
+        assertThat(responses).containsOnlyKeys(statuses);
+        errors.forEach((status, codes) -> {
+            Map<String, Object> content = JsonPath.read(responses, "$['" + status + "'].content");
+            assertThat(content).containsOnlyKeys("application/problem+json");
+            assertThat(JsonPath.<List<String>>read(content, "$..code.enum[*]"))
+                    .containsExactlyInAnyOrder(codes.split(" "));
+            assertThat(JsonPath.<List<String>>read(content, "$..['$ref']"))
+                    .containsExactly("#/components/schemas/Problem");
+        });
+        assertThat(JsonPath.<Map<String, Object>>read(docs, "$.components.schemas.Problem.properties"))
+                .containsOnlyKeys("title", "status", "detail", "code", "errors");
     }
 
     private String open(String holderName, String currency) throws Exception {
