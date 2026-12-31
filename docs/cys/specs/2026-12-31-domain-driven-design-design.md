@@ -144,7 +144,52 @@ Documentación en español y código en inglés. Una palabra tiene un solo signi
 Las transferencias son parte de Cuentas: separarlas partiría la protección del saldo.
 No hay subdominio genérico; la autenticación lo sería, y queda fuera.
 
-### Mapa de contextos
+### Qué es un mapa de contextos
+
+Un contexto acotado define dónde vale un modelo. El **mapa de contextos** (*context map*) muestra todos los
+contextos y **cómo se relacionan**: quién depende de quién, qué se intercambian y quién traduce.
+
+**Qué problema resuelve.** Sin él, cada parte da por hecho que las palabras significan lo mismo en todas. Se
+comparten clases y tablas, y un cambio en una rompe otra sin que nadie lo esperara.
+
+**Qué no es.** No es un diagrama de despliegue, de clases ni de flujo de datos. Tampoco describe un ideal: muestra
+las relaciones que existen de verdad, y se actualiza cuando cambian.
+
+**Cómo se lee:**
+
+- **Upstream (proveedor):** sus cambios afectan al otro.
+- **Downstream (consumidor):** recibe el efecto de esos cambios y decide cómo protegerse.
+- La flecha indica influencia, no quién llama a quién.
+
+**Cómo se construye:**
+
+1. Se listan los contextos.
+2. Por cada par, se pregunta si uno necesita algo del otro. Si no, no hay línea.
+3. Se decide quién es upstream: aquel cuyo cambio obliga al otro a adaptarse.
+4. Se anota qué cruza el límite: eventos, consultas o datos.
+5. Se elige el patrón de la relación.
+
+**Patrones de relación** (Eric Evans, *Domain-Driven Design Reference*):
+
+| Patrón | Qué significa | En este banco |
+|---|---|---|
+| Asociación (*Partnership*) | Dos contextos se planifican juntos: si uno falla, fallan los dos | No |
+| Núcleo compartido (*Shared Kernel*) | Comparten una parte pequeña del modelo, y cambiarla exige acuerdo | No: ningún concepto de negocio lo necesita |
+| Cliente-proveedor (*Customer/Supplier*) | El upstream tiene en cuenta lo que necesita el downstream | **Sí**, en las dos relaciones |
+| Conformista (*Conformist*) | El downstream acepta el modelo del upstream tal como es | No: Cuentas tiene su propio "titular" |
+| Capa anticorrupción (*Anticorruption Layer*) | El downstream traduce lo que recibe a su propio modelo | **Sí**, en Cuentas y en Tarjetas |
+| Servicio abierto (*Open Host Service*) | El upstream ofrece un acceso común para muchos consumidores | No: cada contexto tiene un solo consumidor |
+| Lenguaje publicado (*Published Language*) | Un formato documentado para intercambiar información | **Sí**: eventos y `*Summary` |
+| Caminos separados (*Separate Ways*) | No se integran, porque no compensa | Clientes y Tarjetas no tienen relación directa |
+| Gran bola de lodo (*Big Ball of Mud*) | Una zona sin límites claros, que se aísla para que no contagie al resto | No |
+
+**Ejemplo.** Clientes conoce documento, celular y correo. Cuentas solo necesita saber a nombre de quién está el dinero.
+Clientes publica `CustomerSummary`, y la capa anticorrupción de Cuentas lo convierte en `AccountHolder` (id y nombre). Si
+mañana Clientes separa los apellidos en dos campos, solo cambia esa traducción, no las reglas del dinero.
+
+**Cuándo no hace falta.** Con un solo contexto no hay nada que relacionar.
+
+### Mapa de contextos de este banco
 
 ```mermaid
 flowchart LR
@@ -728,3 +773,63 @@ Los nombres se ajustaron a los de este diseño.
   en microservicios habría que sustituirlo.
 - Suspender cuesta en proporción al número de cuentas del cliente, que no tiene tope.
 - Qué haría cambiar la transferencia en una transacción: enviar a otros bancos o repartir las cuentas en varias bases.
+
+## Anexo: teoría de DDD
+
+DDD es una forma de desarrollar software en la que el modelo del negocio guía el código. Tiene dos partes:
+
+- **Diseño estratégico:** dividir el problema y poner límites. Se hace primero.
+- **Diseño táctico:** construir el modelo dentro de cada límite.
+
+```mermaid
+flowchart TD
+    D["Dominio: el problema"] --> S["Subdominios: partes del problema"]
+    S --> C["Contextos acotados: límites de la solución"]
+    L["Lenguaje ubicuo"] --- C
+    C --> M["Mapa de contextos: relaciones"]
+    C --> A["Agregados"]
+    A --> E["Entidades"]
+    A --> V["Objetos de valor"]
+    A --> EV["Eventos de dominio"]
+    A --- R["Repositorios"]
+    SD["Servicios de dominio"] --> A
+```
+
+### Estratégico
+
+| Concepto | Qué es | Qué pasa sin él | Sección |
+|---|---|---|---|
+| Subdominio | Una parte del problema. Puede ser principal (lo que distingue al negocio), de soporte (necesario, pero no distintivo) o genérico (se compra o reutiliza) | Se dedica el mismo esfuerzo a todo | 5 |
+| Contexto acotado | El límite dentro del cual un modelo y sus palabras tienen un solo significado | Una clase `Cliente` gigante que intenta servir a todos | 5 |
+| Lenguaje ubicuo | Las mismas palabras en las conversaciones, los documentos y el código | Hay que traducir entre negocio y código, y ahí nacen los errores | 4 |
+| Mapa de contextos | Las relaciones entre contextos | Dependencias ocultas | 5 |
+
+Subdominio y contexto no son lo mismo: el primero pertenece al **problema** y el segundo, a la **solución**. Aquí
+coinciden uno a uno, pero no siempre es así.
+
+### Táctico
+
+| Concepto | Qué es | Qué pasa sin él | Ejemplo |
+|---|---|---|---|
+| Entidad | Tiene identidad: sigue siendo la misma aunque cambien sus datos | Se confunden dos cuentas con el mismo saldo | `Account` |
+| Objeto de valor | Se define por su valor, es inmutable y siempre válido | Importes sueltos, sin moneda y validados en muchos sitios | `Money` |
+| Agregado | Grupo de objetos que se modifica como una unidad y mantiene sus reglas | Cualquiera puede dejar un saldo en negativo | `Account` |
+| Raíz de agregado | La única entrada al agregado desde fuera | Se cambian sus partes sin pasar por las reglas | `Account.withdraw()` |
+| Invariante | Regla que se cumple siempre al terminar una operación | Datos incoherentes | Salida del día ≤ límite |
+| Evento de dominio | Un hecho del negocio que ya ocurrió; se nombra en pasado | Un contexto llama directamente a otro | `AccountFrozen` |
+| Repositorio | Guarda y recupera agregados completos, sin mostrar cómo | SQL mezclado con las reglas | `AccountRepository` |
+| Servicio de dominio | Una regla que no pertenece a una sola entidad | Se fuerza dentro de una de ellas | `FundsTransfer` |
+| Servicio de aplicación | Coordina un caso de uso y su transacción, sin reglas de negocio | Reglas repartidas por los controladores | Suspender un cliente |
+
+**Reglas para diseñar agregados** (Vaughn Vernon, *Implementing Domain-Driven Design*):
+
+1. Proteger dentro del agregado las invariantes que deben cumplirse siempre.
+2. Hacerlos pequeños. Por eso los movimientos no están dentro de la cuenta.
+3. Referirse a otros agregados solo por su id.
+4. Usar consistencia eventual fuera del límite. Este diseño **no la sigue** en la transferencia ni en la suspensión, y
+   la sección 6 y la 7 explican por qué.
+
+### Cuándo no usar DDD
+
+En aplicaciones que solo registran y consultan datos, con pocas reglas, añade clases y capas sin beneficio. Compensa cuando
+las reglas son complejas, cambian a menudo y distintas áreas usan las mismas palabras con significados diferentes.
