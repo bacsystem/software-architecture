@@ -1,6 +1,9 @@
 package com.example.bank;
 
 import static com.tngtech.archunit.base.DescribedPredicate.describe;
+import static com.tngtech.archunit.base.DescribedPredicate.not;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
+import static com.tngtech.archunit.core.domain.properties.HasName.Predicates.nameMatching;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -13,9 +16,11 @@ import com.tngtech.archunit.core.importer.ImportOption;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityManager;
 import java.util.List;
+import java.util.Locale;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.modulith.core.ApplicationModules;
 
@@ -52,7 +57,8 @@ class ArchitectureTest {
                 .map(other -> BASE + other + "..").toArray(String[]::new);
 
         noClasses().that().resideInAPackage(BASE + context + "..")
-                .and().haveNameNotMatching(".*(Translator|EventsListener)(\\$.*)?")
+                .and(not(resideInAPackage("..infrastructure..")
+                        .and(nameMatching(".*(Translator|EventsListener)(\\$.*)?"))))
                 .should().dependOnClassesThat().resideInAnyPackage(others)
                 .check(CLASSES);
     }
@@ -61,12 +67,13 @@ class ArchitectureTest {
     @Test
     void queriesOnlyNameTheirOwnTables() {
         List<JavaMethod> queries = CLASSES.stream().flatMap(type -> type.getMethods().stream())
-                .filter(method -> method.isAnnotatedWith(Query.class)).toList();
+                .filter(method -> method.isMetaAnnotatedWith(Query.class)).toList();
 
         assertThat(queries).isNotEmpty().allSatisfy(method -> {
             String context = contextOf(method.getOwner());
-            String query = method.getAnnotationOfType(Query.class).value();
-            assertThat(CONTEXTS).filteredOn(schema -> query.contains(schema + "."))
+            String query = AnnotatedElementUtils.findMergedAnnotation(method.reflect(), Query.class).value();
+            String sql = query.toLowerCase(Locale.ROOT).replace("\"", "");
+            assertThat(CONTEXTS).filteredOn(schema -> sql.contains(schema + "."))
                     .as(method.getFullName()).isSubsetOf(context);
             assertThat(CLASSES.stream().filter(type -> type.isAnnotatedWith(Entity.class))
                     .filter(entity -> query.contains(entity.getSimpleName())))
