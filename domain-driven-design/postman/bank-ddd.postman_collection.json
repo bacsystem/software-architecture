@@ -1,0 +1,1401 @@
+{
+  "info" : {
+    "name" : "API del banco (DDD)",
+    "schema" : "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item" : [
+    {
+      "name" : "Account",
+      "item" : [
+        {
+          "name" : "POST /accounts",
+          "event" : [
+            {
+              "listen" : "prerequest",
+              "script" : {
+                "type" : "text/javascript",
+                "exec" : [
+                  "// El script de la colección prepara los datos; aquí se comprueba que estén.",
+                  "['customerId'].forEach((name) => {",
+                  "    if (!pm.variables.get(name)) {",
+                  "        throw new Error(`Falta la variable ${name}: envía antes la petición que la crea`);",
+                  "    }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen" : "test",
+              "script" : {
+                "type" : "text/javascript",
+                "exec" : [
+                  "pm.test('Responde 201', () => {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test('Devuelve los campos documentados', () => {",
+                  "    pm.expect(pm.response.json()).to.have.all.keys('id', 'accountNumber', 'holderName', 'currency', 'balance', 'status', 'freezeReasons', 'createdAt');",
+                  "});",
+                  "// Las demás peticiones usan el recurso recién creado.",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('accountId', pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request" : {
+            "method" : "POST",
+            "header" : [ ],
+            "url" : {
+              "raw" : "{{baseUrl}}/api/v1/accounts",
+              "host" : [
+                "{{baseUrl}}"
+              ],
+              "path" : [
+                "api",
+                "v1",
+                "accounts"
+              ]
+            },
+            "body" : {
+              "mode" : "raw",
+              "raw" : "{\n  \"customerId\" : \"{{customerId}}\",\n  \"currency\" : \"PEN\"\n}",
+              "options" : {
+                "raw" : {
+                  "language" : "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name" : "GET /accounts/{id}",
+          "event" : [
+            {
+              "listen" : "prerequest",
+              "script" : {
+                "type" : "text/javascript",
+                "exec" : [
+                  "// El script de la colección prepara los datos; aquí se comprueba que estén.",
+                  "['accountId'].forEach((name) => {",
+                  "    if (!pm.variables.get(name)) {",
+                  "        throw new Error(`Falta la variable ${name}: envía antes la petición que la crea`);",
+                  "    }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen" : "test",
+              "script" : {
+                "type" : "text/javascript",
+                "exec" : [
+                  "pm.test('Responde 200', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Devuelve los campos documentados', () => {",
+                  "    pm.expect(pm.response.json()).to.have.all.keys('id', 'accountNumber', 'holderName', 'currency', 'balance', 'status', 'freezeReasons', 'createdAt');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request" : {
+            "method" : "GET",
+            "header" : [ ],
+            "url" : {
+              "raw" : "{{baseUrl}}/api/v1/accounts/{{accountId}}",
+              "host" : [
+                "{{baseUrl}}"
+              ],
+              "path" : [
+                "api",
+                "v1",
+                "accounts",
+                "{{accountId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name" : "POST /accounts/{id}/close",
+          "event" : [
+            {
+              "listen" : "prerequest",
+              "script" : {
+                "type" : "text/javascript",
+                "exec" : [
+                  "// El script de la colección prepara los datos; aquí se comprueba que estén.",
+                  "['accountId'].forEach((name) => {",
+                  "    if (!pm.variables.get(name)) {",
+                  "        throw new Error(`Falta la variable ${name}: envía antes la petición que la crea`);",
+                  "    }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen" : "test",
+              "script" : {
+                "type" : "text/javascript",
+                "exec" : [
+                  "pm.test('Responde 200', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Devuelve los campos documentados', () => {",
+                  "    pm.expect(pm.response.json()).to.have.all.keys('id', 'accountNumber', 'holderName', 'currency', 'balance', 'status', 'freezeReasons', 'createdAt');",
+                  "});",
+                  "const post = (path, body) => new Promise((resolve, reject) => {",
+                  "    pm.sendRequest({",
+                  "        url: `${pm.variables.get('baseUrl')}/api/v1${path}`,",
+                  "        method: 'POST',",
+                  "        header: { 'Content-Type': 'application/json' },",
+                  "        body: { mode: 'raw', raw: JSON.stringify(body ?? {}) }",
+                  "    }, (error, response) => (error ? reject(error) : resolve(response)));",
+                  "});",
+                  "const expectRule = (response, code) => {",
+                  "    pm.expect(response.code).to.eql(422);",
+                  "    pm.expect(response.json().code).to.eql(code);",
+                  "};",
+                  "pm.test('La cuenta queda cerrada', () => {",
+                  "    pm.expect(pm.response.json().status).to.eql('CLOSED');",
+                  "});",
+                  "(async () => {",
+                  "    const deposit = await post(`/accounts/${pm.variables.get('accountId')}/deposits`, { amount: '1.00' });",
+                  "    // Cerrar es definitivo: la siguiente petición usará otra cuenta.",
+                  "    pm.collectionVariables.unset('accountId');",
+                  "    pm.test('Una cuenta cerrada no admite depósitos', () => expectRule(deposit, 'ACCOUNT_CLOSED'));",
+                  "})().catch((error) => pm.test('Comprueba la cuenta cerrada', () => { throw error; }));"
+                ]
+              }
+            }
+          ],
+          "request" : {
+            "method" : "POST",
+            "header" : [ ],
+            "url" : {
+              "raw" : "{{baseUrl}}/api/v1/accounts/{{accountId}}/close",
+              "host" : [
+                "{{baseUrl}}"
+              ],
+              "path" : [
+                "api",
+                "v1",
+                "accounts",
+                "{{accountId}}",
+                "close"
+              ]
+            }
+          }
+        },
+        {
+          "name" : "POST /accounts/{id}/freeze",
+          "event" : [
+            {
+              "listen" : "prerequest",
+              "script" : {
+                "type" : "text/javascript",
+                "exec" : [
+                  "// El script de la colección prepara los datos; aquí se comprueba que estén.",
+                  "['accountId'].forEach((name) => {",
+                  "    if (!pm.variables.get(name)) {",
+                  "        throw new Error(`Falta la variable ${name}: envía antes la petición que la crea`);",
+                  "    }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen" : "test",
+              "script" : {
+                "type" : "text/javascript",
+                "exec" : [
+                  "pm.test('Responde 200', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Devuelve los campos documentados', () => {",
+                  "    pm.expect(pm.response.json()).to.have.all.keys('id', 'accountNumber', 'holderName', 'currency', 'balance', 'status', 'freezeReasons', 'createdAt');",
+                  "});",
+                  "pm.test('La cuenta queda congelada', () => {",
+                  "    pm.expect(pm.response.json().status).to.eql('FROZEN');",
+                  "});",
+                  "const post = (path, body) => new Promise((resolve, reject) => {",
+                  "    pm.sendRequest({",
+                  "        url: `${pm.variables.get('baseUrl')}/api/v1${path}`,",
+                  "        method: 'POST',",
+                  "        header: { 'Content-Type': 'application/json' },",
+                  "        body: { mode: 'raw', raw: JSON.stringify(body ?? {}) }",
+                  "    }, (error, response) => (error ? reject(error) : resolve(response)));",
+                  "});",
+                  "const expectRule = (response, code) => {",
+                  "    pm.expect(response.code).to.eql(422);",
+                  "    pm.expect(response.json().code).to.eql(code);",
+                  "};",
+                  "(async () => {",
+                  "    const account = `/accounts/${pm.variables.get('accountId')}`;",
+                  "    const withdrawal = await post(`${account}/withdrawals`, { amount: '1.00' });",
+                  "    // Las demás peticiones necesitan la cuenta activa.",
+                  "    await post(`${account}/unfreeze`);",
+                  "    pm.test('De una cuenta congelada no sale dinero', () => expectRule(withdrawal, 'ACCOUNT_FROZEN'));",
+                  "})().catch((error) => pm.test('Comprueba la cuenta congelada', () => { throw error; }));"
+                ]
+              }
+            }
+          ],
+          "request" : {
+            "method" : "POST",
+            "header" : [ ],
+            "url" : {
+              "raw" : "{{baseUrl}}/api/v1/accounts/{{accountId}}/freeze",
+              "host" : [
+                "{{baseUrl}}"
+              ],
+              "path" : [
+                "api",
+                "v1",
+                "accounts",
+                "{{accountId}}",
+                "freeze"
+              ]
+            }
+          }
+        },
+        {
+          "name" : "POST /accounts/{id}/unfreeze",
+          "event" : [
+            {
+              "listen" : "prerequest",
+              "script" : {
+                "type" : "text/javascript",
+                "exec" : [
+                  "// El script de la colección prepara los datos; aquí se comprueba que estén.",
+                  "['accountId'].forEach((name) => {",
+                  "    if (!pm.variables.get(name)) {",
+                  "        throw new Error(`Falta la variable ${name}: envía antes la petición que la crea`);",
+                  "    }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen" : "test",
+              "script" : {
+                "type" : "text/javascript",
+                "exec" : [
+                  "pm.test('Responde 200', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Devuelve los campos documentados', () => {",
+                  "    pm.expect(pm.response.json()).to.have.all.keys('id', 'accountNumber', 'holderName', 'currency', 'balance', 'status', 'freezeReasons', 'createdAt');",
+                  "});",
+                  "pm.test('La cuenta queda activa', () => {",
+                  "    pm.expect(pm.response.json().status).to.eql('ACTIVE');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request" : {
+            "method" : "POST",
+            "header" : [ ],
+            "url" : {
+              "raw" : "{{baseUrl}}/api/v1/accounts/{{accountId}}/unfreeze",
+              "host" : [
+                "{{baseUrl}}"
+              ],
+              "path" : [
+                "api",
+                "v1",
+                "accounts",
+                "{{accountId}}",
+                "unfreeze"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name" : "Card",
+      "item" : [
+        {
+          "name" : "GET /accounts/{id}/cards",
+          "event" : [
+            {
+              "listen" : "prerequest",
+              "script" : {
+                "type" : "text/javascript",
+                "exec" : [
+                  "// El script de la colección prepara los datos; aquí se comprueba que estén.",
+                  "['accountId'].forEach((name) => {",
+                  "    if (!pm.variables.get(name)) {",
+                  "        throw new Error(`Falta la variable ${name}: envía antes la petición que la crea`);",
+                  "    }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen" : "test",
+              "script" : {
+                "type" : "text/javascript",
+                "exec" : [
+                  "pm.test('Responde 200', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Devuelve los campos documentados', () => {",
+                  "    pm.expect(pm.response.json()).to.have.all.keys('items');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request" : {
+            "method" : "GET",
+            "header" : [ ],
+            "url" : {
+              "raw" : "{{baseUrl}}/api/v1/accounts/{{accountId}}/cards",
+              "host" : [
+                "{{baseUrl}}"
+              ],
+              "path" : [
+                "api",
+                "v1",
+                "accounts",
+                "{{accountId}}",
+                "cards"
+              ]
+            }
+          }
+        },
+        {
+          "name" : "POST /accounts/{id}/cards",
+          "event" : [
+            {
+              "listen" : "prerequest",
+              "script" : {
+                "type" : "text/javascript",
+                "exec" : [
+                  "// El script de la colección prepara los datos; aquí se comprueba que estén.",
+                  "['accountId'].forEach((name) => {",
+                  "    if (!pm.variables.get(name)) {",
+                  "        throw new Error(`Falta la variable ${name}: envía antes la petición que la crea`);",
+                  "    }",
+                  "});",
+                  "// Cancela la tarjeta vigente de la cuenta, si la hay: cada cuenta admite una sola.",
+                  "const send = (request) => new Promise((resolve, reject) => {",
+                  "    pm.sendRequest(request, (error, response) => (error ? reject(error) : resolve(response)));",
+                  "});",
+                  "(async () => {",
+                  "    const api = pm.variables.get('baseUrl') + '/api/v1';",
+                  "    const cards = await send(`${api}/accounts/${pm.variables.get('accountId')}/cards`);",
+                  "    for (const card of cards.json().items.filter(({ status }) => status !== 'CANCELLED')) {",
+                  "        await send({ url: `${api}/cards/${card.id}/cancel`, method: 'POST' });",
+                  "    }",
+                  "})().catch((error) => pm.test('Prepara los datos', () => { throw error; }));"
+                ]
+              }
+            },
+            {
+              "listen" : "test",
+              "script" : {
+                "type" : "text/javascript",
+                "exec" : [
+                  "pm.test('Responde 201', () => {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test('Devuelve los campos documentados', () => {",
+                  "    pm.expect(pm.response.json()).to.have.all.keys('id', 'accountId', 'holderName', 'cardNumber', 'maskedNumber', 'expiresOn', 'status', 'blockReasons', 'createdAt');",
+                  "});",
+                  "// Las demás peticiones usan el recurso recién creado.",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('cardId', pm.response.json().id);",
+                  "}",
+                  "pm.test('Muestra el número completo y no permite guardarlo en caché', () => {",
+                  "    pm.expect(pm.response.json().cardNumber).to.match(/^[0-9]{16}$/);",
+                  "    pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request" : {
+            "method" : "POST",
+            "header" : [ ],
+            "url" : {
+              "raw" : "{{baseUrl}}/api/v1/accounts/{{accountId}}/cards",
+              "host" : [
+                "{{baseUrl}}"
+              ],
+              "path" : [
+                "api",
+                "v1",
+                "accounts",
+                "{{accountId}}",
+                "cards"
+              ]
+            }
+          }
+        },
+        {
+          "name" : "GET /cards/{cardId}",
+          "event" : [
+            {
+              "listen" : "prerequest",
+              "script" : {
+                "type" : "text/javascript",
+                "exec" : [
+                  "// El script de la colección prepara los datos; aquí se comprueba que estén.",
+                  "['cardId'].forEach((name) => {",
+                  "    if (!pm.variables.get(name)) {",
+                  "        throw new Error(`Falta la variable ${name}: envía antes la petición que la crea`);",
+                  "    }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen" : "test",
+              "script" : {
+                "type" : "text/javascript",
+                "exec" : [
+                  "pm.test('Responde 200', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Devuelve los campos documentados', () => {",
+                  "    pm.expect(pm.response.json()).to.have.all.keys('id', 'accountId', 'holderName', 'maskedNumber', 'expiresOn', 'status', 'blockReasons', 'createdAt');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request" : {
+            "method" : "GET",
+            "header" : [ ],
+            "url" : {
+              "raw" : "{{baseUrl}}/api/v1/cards/{{cardId}}",
+              "host" : [
+                "{{baseUrl}}"
+              ],
+              "path" : [
+                "api",
+                "v1",
+                "cards",
+                "{{cardId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name" : "POST /cards/{cardId}/block",
+          "event" : [
+            {
+              "listen" : "prerequest",
+              "script" : {
+                "type" : "text/javascript",
+                "exec" : [
+                  "// El script de la colección prepara los datos; aquí se comprueba que estén.",
+                  "['cardId'].forEach((name) => {",
+                  "    if (!pm.variables.get(name)) {",
+                  "        throw new Error(`Falta la variable ${name}: envía antes la petición que la crea`);",
+                  "    }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen" : "test",
+              "script" : {
+                "type" : "text/javascript",
+                "exec" : [
+                  "pm.test('Responde 200', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Devuelve los campos documentados', () => {",
+                  "    pm.expect(pm.response.json()).to.have.all.keys('id', 'accountId', 'holderName', 'maskedNumber', 'expiresOn', 'status', 'blockReasons', 'createdAt');",
+                  "});",
+                  "pm.test('La tarjeta queda bloqueada', () => {",
+                  "    pm.expect(pm.response.json().status).to.eql('BLOCKED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request" : {
+            "method" : "POST",
+            "header" : [ ],
+            "url" : {
+              "raw" : "{{baseUrl}}/api/v1/cards/{{cardId}}/block",
+              "host" : [
+                "{{baseUrl}}"
+              ],
+              "path" : [
+                "api",
+                "v1",
+                "cards",
+                "{{cardId}}",
+                "block"
+              ]
+            }
+          }
+        },
+        {
+          "name" : "POST /cards/{cardId}/cancel",
+          "event" : [
+            {
+              "listen" : "prerequest",
+              "script" : {
+                "type" : "text/javascript",
+                "exec" : [
+                  "// El script de la colección prepara los datos; aquí se comprueba que estén.",
+                  "['cardId'].forEach((name) => {",
+                  "    if (!pm.variables.get(name)) {",
+                  "        throw new Error(`Falta la variable ${name}: envía antes la petición que la crea`);",
+                  "    }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen" : "test",
+              "script" : {
+                "type" : "text/javascript",
+                "exec" : [
+                  "pm.test('Responde 200', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Devuelve los campos documentados', () => {",
+                  "    pm.expect(pm.response.json()).to.have.all.keys('id', 'accountId', 'holderName', 'maskedNumber', 'expiresOn', 'status', 'blockReasons', 'createdAt');",
+                  "});",
+                  "pm.test('La tarjeta queda cancelada', () => {",
+                  "    pm.expect(pm.response.json().status).to.eql('CANCELLED');",
+                  "});",
+                  "// Cancelar es definitivo: la siguiente petición usará otra tarjeta.",
+                  "pm.collectionVariables.unset('cardId');"
+                ]
+              }
+            }
+          ],
+          "request" : {
+            "method" : "POST",
+            "header" : [ ],
+            "url" : {
+              "raw" : "{{baseUrl}}/api/v1/cards/{{cardId}}/cancel",
+              "host" : [
+                "{{baseUrl}}"
+              ],
+              "path" : [
+                "api",
+                "v1",
+                "cards",
+                "{{cardId}}",
+                "cancel"
+              ]
+            }
+          }
+        },
+        {
+          "name" : "POST /cards/{cardId}/unblock",
+          "event" : [
+            {
+              "listen" : "prerequest",
+              "script" : {
+                "type" : "text/javascript",
+                "exec" : [
+                  "// El script de la colección prepara los datos; aquí se comprueba que estén.",
+                  "['cardId'].forEach((name) => {",
+                  "    if (!pm.variables.get(name)) {",
+                  "        throw new Error(`Falta la variable ${name}: envía antes la petición que la crea`);",
+                  "    }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen" : "test",
+              "script" : {
+                "type" : "text/javascript",
+                "exec" : [
+                  "pm.test('Responde 200', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Devuelve los campos documentados', () => {",
+                  "    pm.expect(pm.response.json()).to.have.all.keys('id', 'accountId', 'holderName', 'maskedNumber', 'expiresOn', 'status', 'blockReasons', 'createdAt');",
+                  "});",
+                  "pm.test('La tarjeta queda activa', () => {",
+                  "    pm.expect(pm.response.json().status).to.eql('ACTIVE');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request" : {
+            "method" : "POST",
+            "header" : [ ],
+            "url" : {
+              "raw" : "{{baseUrl}}/api/v1/cards/{{cardId}}/unblock",
+              "host" : [
+                "{{baseUrl}}"
+              ],
+              "path" : [
+                "api",
+                "v1",
+                "cards",
+                "{{cardId}}",
+                "unblock"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name" : "Customer",
+      "item" : [
+        {
+          "name" : "POST /customers",
+          "event" : [
+            {
+              "listen" : "prerequest",
+              "script" : {
+                "type" : "text/javascript",
+                "exec" : [
+                  "// Documento ficticio distinto en cada envío: la API rechaza los repetidos.",
+                  "pm.variables.set('documentNumber', '00' + String(Math.floor(Math.random() * 1e6)).padStart(6, '0'));"
+                ]
+              }
+            },
+            {
+              "listen" : "test",
+              "script" : {
+                "type" : "text/javascript",
+                "exec" : [
+                  "pm.test('Responde 201', () => {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test('Devuelve los campos documentados', () => {",
+                  "    pm.expect(pm.response.json()).to.have.all.keys('id', 'documentType', 'maskedDocumentNumber', 'firstNames', 'lastNames', 'maskedPhone', 'maskedEmail', 'status', 'createdAt');",
+                  "});",
+                  "// Las demás peticiones usan el recurso recién creado.",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('customerId', pm.response.json().id);",
+                  "}",
+                  "pm.test('Enmascara el documento', () => {",
+                  "    const documentNumber = pm.variables.get('documentNumber');",
+                  "    pm.expect(pm.response.json().maskedDocumentNumber).to.eql('*****' + documentNumber.slice(-3));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request" : {
+            "method" : "POST",
+            "header" : [ ],
+            "url" : {
+              "raw" : "{{baseUrl}}/api/v1/customers",
+              "host" : [
+                "{{baseUrl}}"
+              ],
+              "path" : [
+                "api",
+                "v1",
+                "customers"
+              ]
+            },
+            "body" : {
+              "mode" : "raw",
+              "raw" : "{\n  \"documentType\" : \"DNI\",\n  \"documentNumber\" : \"{{documentNumber}}\",\n  \"firstNames\" : \"Ana\",\n  \"lastNames\" : \"Pérez\",\n  \"phone\" : \"987654321\",\n  \"email\" : \"ana@example.com\"\n}",
+              "options" : {
+                "raw" : {
+                  "language" : "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name" : "GET /customers/{id}",
+          "event" : [
+            {
+              "listen" : "prerequest",
+              "script" : {
+                "type" : "text/javascript",
+                "exec" : [
+                  "// El script de la colección prepara los datos; aquí se comprueba que estén.",
+                  "['customerId'].forEach((name) => {",
+                  "    if (!pm.variables.get(name)) {",
+                  "        throw new Error(`Falta la variable ${name}: envía antes la petición que la crea`);",
+                  "    }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen" : "test",
+              "script" : {
+                "type" : "text/javascript",
+                "exec" : [
+                  "pm.test('Responde 200', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Devuelve los campos documentados', () => {",
+                  "    pm.expect(pm.response.json()).to.have.all.keys('id', 'documentType', 'maskedDocumentNumber', 'firstNames', 'lastNames', 'maskedPhone', 'maskedEmail', 'status', 'createdAt');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request" : {
+            "method" : "GET",
+            "header" : [ ],
+            "url" : {
+              "raw" : "{{baseUrl}}/api/v1/customers/{{customerId}}",
+              "host" : [
+                "{{baseUrl}}"
+              ],
+              "path" : [
+                "api",
+                "v1",
+                "customers",
+                "{{customerId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name" : "PUT /customers/{id}/contact",
+          "event" : [
+            {
+              "listen" : "prerequest",
+              "script" : {
+                "type" : "text/javascript",
+                "exec" : [
+                  "// El script de la colección prepara los datos; aquí se comprueba que estén.",
+                  "['customerId'].forEach((name) => {",
+                  "    if (!pm.variables.get(name)) {",
+                  "        throw new Error(`Falta la variable ${name}: envía antes la petición que la crea`);",
+                  "    }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen" : "test",
+              "script" : {
+                "type" : "text/javascript",
+                "exec" : [
+                  "pm.test('Responde 200', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Devuelve los campos documentados', () => {",
+                  "    pm.expect(pm.response.json()).to.have.all.keys('id', 'documentType', 'maskedDocumentNumber', 'firstNames', 'lastNames', 'maskedPhone', 'maskedEmail', 'status', 'createdAt');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request" : {
+            "method" : "PUT",
+            "header" : [ ],
+            "url" : {
+              "raw" : "{{baseUrl}}/api/v1/customers/{{customerId}}/contact",
+              "host" : [
+                "{{baseUrl}}"
+              ],
+              "path" : [
+                "api",
+                "v1",
+                "customers",
+                "{{customerId}}",
+                "contact"
+              ]
+            },
+            "body" : {
+              "mode" : "raw",
+              "raw" : "{\n  \"phone\" : \"987654321\",\n  \"email\" : \"ana.nueva@example.com\"\n}",
+              "options" : {
+                "raw" : {
+                  "language" : "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name" : "POST /customers/{id}/reactivate",
+          "event" : [
+            {
+              "listen" : "prerequest",
+              "script" : {
+                "type" : "text/javascript",
+                "exec" : [
+                  "// El script de la colección prepara los datos; aquí se comprueba que estén.",
+                  "['customerId'].forEach((name) => {",
+                  "    if (!pm.variables.get(name)) {",
+                  "        throw new Error(`Falta la variable ${name}: envía antes la petición que la crea`);",
+                  "    }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen" : "test",
+              "script" : {
+                "type" : "text/javascript",
+                "exec" : [
+                  "pm.test('Responde 200', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Devuelve los campos documentados', () => {",
+                  "    pm.expect(pm.response.json()).to.have.all.keys('id', 'documentType', 'maskedDocumentNumber', 'firstNames', 'lastNames', 'maskedPhone', 'maskedEmail', 'status', 'createdAt');",
+                  "});",
+                  "pm.test('El cliente queda activo', () => {",
+                  "    pm.expect(pm.response.json().status).to.eql('ACTIVE');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request" : {
+            "method" : "POST",
+            "header" : [ ],
+            "url" : {
+              "raw" : "{{baseUrl}}/api/v1/customers/{{customerId}}/reactivate",
+              "host" : [
+                "{{baseUrl}}"
+              ],
+              "path" : [
+                "api",
+                "v1",
+                "customers",
+                "{{customerId}}",
+                "reactivate"
+              ]
+            }
+          }
+        },
+        {
+          "name" : "POST /customers/{id}/suspend",
+          "event" : [
+            {
+              "listen" : "prerequest",
+              "script" : {
+                "type" : "text/javascript",
+                "exec" : [
+                  "// El script de la colección prepara los datos; aquí se comprueba que estén.",
+                  "['customerId'].forEach((name) => {",
+                  "    if (!pm.variables.get(name)) {",
+                  "        throw new Error(`Falta la variable ${name}: envía antes la petición que la crea`);",
+                  "    }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen" : "test",
+              "script" : {
+                "type" : "text/javascript",
+                "exec" : [
+                  "pm.test('Responde 200', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Devuelve los campos documentados', () => {",
+                  "    pm.expect(pm.response.json()).to.have.all.keys('id', 'documentType', 'maskedDocumentNumber', 'firstNames', 'lastNames', 'maskedPhone', 'maskedEmail', 'status', 'createdAt');",
+                  "});",
+                  "const post = (path, body) => new Promise((resolve, reject) => {",
+                  "    pm.sendRequest({",
+                  "        url: `${pm.variables.get('baseUrl')}/api/v1${path}`,",
+                  "        method: 'POST',",
+                  "        header: { 'Content-Type': 'application/json' },",
+                  "        body: { mode: 'raw', raw: JSON.stringify(body ?? {}) }",
+                  "    }, (error, response) => (error ? reject(error) : resolve(response)));",
+                  "});",
+                  "const expectRule = (response, code) => {",
+                  "    pm.expect(response.code).to.eql(422);",
+                  "    pm.expect(response.json().code).to.eql(code);",
+                  "};",
+                  "pm.test('El cliente queda suspendido', () => {",
+                  "    pm.expect(pm.response.json().status).to.eql('SUSPENDED');",
+                  "});",
+                  "(async () => {",
+                  "    const customerId = pm.variables.get('customerId');",
+                  "    const account = await post('/accounts', { customerId, currency: 'PEN' });",
+                  "    // Las demás peticiones necesitan el cliente activo.",
+                  "    await post(`/customers/${customerId}/reactivate`);",
+                  "    pm.test('Un cliente suspendido no abre cuentas', () => expectRule(account, 'CUSTOMER_SUSPENDED'));",
+                  "})().catch((error) => pm.test('Comprueba el cliente suspendido', () => { throw error; }));"
+                ]
+              }
+            }
+          ],
+          "request" : {
+            "method" : "POST",
+            "header" : [ ],
+            "url" : {
+              "raw" : "{{baseUrl}}/api/v1/customers/{{customerId}}/suspend",
+              "host" : [
+                "{{baseUrl}}"
+              ],
+              "path" : [
+                "api",
+                "v1",
+                "customers",
+                "{{customerId}}",
+                "suspend"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name" : "Holder-accounts",
+      "item" : [
+        {
+          "name" : "GET /customers/{id}/accounts",
+          "event" : [
+            {
+              "listen" : "prerequest",
+              "script" : {
+                "type" : "text/javascript",
+                "exec" : [
+                  "// El script de la colección prepara los datos; aquí se comprueba que estén.",
+                  "['customerId'].forEach((name) => {",
+                  "    if (!pm.variables.get(name)) {",
+                  "        throw new Error(`Falta la variable ${name}: envía antes la petición que la crea`);",
+                  "    }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen" : "test",
+              "script" : {
+                "type" : "text/javascript",
+                "exec" : [
+                  "pm.test('Responde 200', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Devuelve los campos documentados', () => {",
+                  "    pm.expect(pm.response.json()).to.have.all.keys('items');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request" : {
+            "method" : "GET",
+            "header" : [ ],
+            "url" : {
+              "raw" : "{{baseUrl}}/api/v1/customers/{{customerId}}/accounts",
+              "host" : [
+                "{{baseUrl}}"
+              ],
+              "path" : [
+                "api",
+                "v1",
+                "customers",
+                "{{customerId}}",
+                "accounts"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name" : "Movement",
+      "item" : [
+        {
+          "name" : "POST /accounts/{id}/deposits",
+          "event" : [
+            {
+              "listen" : "prerequest",
+              "script" : {
+                "type" : "text/javascript",
+                "exec" : [
+                  "// El script de la colección prepara los datos; aquí se comprueba que estén.",
+                  "['accountId'].forEach((name) => {",
+                  "    if (!pm.variables.get(name)) {",
+                  "        throw new Error(`Falta la variable ${name}: envía antes la petición que la crea`);",
+                  "    }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen" : "test",
+              "script" : {
+                "type" : "text/javascript",
+                "exec" : [
+                  "pm.test('Responde 201', () => {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test('Devuelve los campos documentados', () => {",
+                  "    pm.expect(pm.response.json()).to.have.all.keys('id', 'accountId', 'type', 'amount', 'balanceAfter', 'transferId', 'createdAt');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request" : {
+            "method" : "POST",
+            "header" : [ ],
+            "url" : {
+              "raw" : "{{baseUrl}}/api/v1/accounts/{{accountId}}/deposits",
+              "host" : [
+                "{{baseUrl}}"
+              ],
+              "path" : [
+                "api",
+                "v1",
+                "accounts",
+                "{{accountId}}",
+                "deposits"
+              ]
+            },
+            "body" : {
+              "mode" : "raw",
+              "raw" : "{\n  \"amount\" : \"150.00\"\n}",
+              "options" : {
+                "raw" : {
+                  "language" : "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name" : "GET /accounts/{id}/movements",
+          "event" : [
+            {
+              "listen" : "prerequest",
+              "script" : {
+                "type" : "text/javascript",
+                "exec" : [
+                  "// El script de la colección prepara los datos; aquí se comprueba que estén.",
+                  "['accountId'].forEach((name) => {",
+                  "    if (!pm.variables.get(name)) {",
+                  "        throw new Error(`Falta la variable ${name}: envía antes la petición que la crea`);",
+                  "    }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen" : "test",
+              "script" : {
+                "type" : "text/javascript",
+                "exec" : [
+                  "pm.test('Responde 200', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Devuelve los campos documentados', () => {",
+                  "    pm.expect(pm.response.json()).to.have.all.keys('items', 'page', 'size', 'totalItems', 'totalPages');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request" : {
+            "method" : "GET",
+            "header" : [ ],
+            "url" : {
+              "raw" : "{{baseUrl}}/api/v1/accounts/{{accountId}}/movements?page=0&size=20",
+              "host" : [
+                "{{baseUrl}}"
+              ],
+              "path" : [
+                "api",
+                "v1",
+                "accounts",
+                "{{accountId}}",
+                "movements"
+              ],
+              "query" : [
+                {
+                  "key" : "page",
+                  "value" : "0"
+                },
+                {
+                  "key" : "size",
+                  "value" : "20"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name" : "POST /accounts/{id}/withdrawals",
+          "event" : [
+            {
+              "listen" : "prerequest",
+              "script" : {
+                "type" : "text/javascript",
+                "exec" : [
+                  "// El script de la colección prepara los datos; aquí se comprueba que estén.",
+                  "['accountId'].forEach((name) => {",
+                  "    if (!pm.variables.get(name)) {",
+                  "        throw new Error(`Falta la variable ${name}: envía antes la petición que la crea`);",
+                  "    }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen" : "test",
+              "script" : {
+                "type" : "text/javascript",
+                "exec" : [
+                  "pm.test('Responde 201', () => {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test('Devuelve los campos documentados', () => {",
+                  "    pm.expect(pm.response.json()).to.have.all.keys('id', 'accountId', 'type', 'amount', 'balanceAfter', 'transferId', 'createdAt');",
+                  "});",
+                  "const post = (path, body) => new Promise((resolve, reject) => {",
+                  "    pm.sendRequest({",
+                  "        url: `${pm.variables.get('baseUrl')}/api/v1${path}`,",
+                  "        method: 'POST',",
+                  "        header: { 'Content-Type': 'application/json' },",
+                  "        body: { mode: 'raw', raw: JSON.stringify(body ?? {}) }",
+                  "    }, (error, response) => (error ? reject(error) : resolve(response)));",
+                  "});",
+                  "const expectRule = (response, code) => {",
+                  "    pm.expect(response.code).to.eql(422);",
+                  "    pm.expect(response.json().code).to.eql(code);",
+                  "};",
+                  "// Con otra cuenta, y con el límite por defecto de la API: 5000.00 soles al día.",
+                  "(async () => {",
+                  "    const opened = await post('/accounts', { customerId: pm.collectionVariables.get('customerId'), currency: 'PEN' });",
+                  "    const account = `/accounts/${opened.json().id}`;",
+                  "    await post(`${account}/deposits`, { amount: '6000.00' });",
+                  "    const allowed = await post(`${account}/withdrawals`, { amount: '5000.00' });",
+                  "    const excessive = await post(`${account}/withdrawals`, { amount: '0.01' });",
+                  "    pm.test('Permite retirar hasta el límite diario', () => pm.expect(allowed.code).to.eql(201));",
+                  "    pm.test('Rechaza lo que supera el límite diario', () => expectRule(excessive, 'DAILY_LIMIT_EXCEEDED'));",
+                  "})().catch((error) => pm.test('Comprueba el límite diario', () => { throw error; }));"
+                ]
+              }
+            }
+          ],
+          "request" : {
+            "method" : "POST",
+            "header" : [ ],
+            "url" : {
+              "raw" : "{{baseUrl}}/api/v1/accounts/{{accountId}}/withdrawals",
+              "host" : [
+                "{{baseUrl}}"
+              ],
+              "path" : [
+                "api",
+                "v1",
+                "accounts",
+                "{{accountId}}",
+                "withdrawals"
+              ]
+            },
+            "body" : {
+              "mode" : "raw",
+              "raw" : "{\n  \"amount\" : \"150.00\"\n}",
+              "options" : {
+                "raw" : {
+                  "language" : "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name" : "Transfer",
+      "item" : [
+        {
+          "name" : "POST /transfers",
+          "event" : [
+            {
+              "listen" : "prerequest",
+              "script" : {
+                "type" : "text/javascript",
+                "exec" : [
+                  "// El script de la colección prepara los datos; aquí se comprueba que estén.",
+                  "['sourceAccountId', 'targetAccountId'].forEach((name) => {",
+                  "    if (!pm.variables.get(name)) {",
+                  "        throw new Error(`Falta la variable ${name}: envía antes la petición que la crea`);",
+                  "    }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen" : "test",
+              "script" : {
+                "type" : "text/javascript",
+                "exec" : [
+                  "pm.test('Responde 201', () => {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test('Devuelve los campos documentados', () => {",
+                  "    pm.expect(pm.response.json()).to.have.all.keys('transferId', 'sourceAccountId', 'targetAccountId', 'amount', 'currency', 'createdAt');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request" : {
+            "method" : "POST",
+            "header" : [ ],
+            "url" : {
+              "raw" : "{{baseUrl}}/api/v1/transfers",
+              "host" : [
+                "{{baseUrl}}"
+              ],
+              "path" : [
+                "api",
+                "v1",
+                "transfers"
+              ]
+            },
+            "body" : {
+              "mode" : "raw",
+              "raw" : "{\n  \"sourceAccountId\" : \"{{sourceAccountId}}\",\n  \"targetAccountId\" : \"{{targetAccountId}}\",\n  \"amount\" : \"50.00\"\n}",
+              "options" : {
+                "raw" : {
+                  "language" : "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "event" : [
+    {
+      "listen" : "prerequest",
+      "script" : {
+        "type" : "text/javascript",
+        "exec" : [
+          "// Se ejecuta antes de cada petición: crea los datos que necesita y que aún no existen.",
+          "// Así cualquier petición funciona por separado, también con la base de datos recién vaciada.",
+          "const api = pm.variables.get('baseUrl') + '/api/v1';",
+          "const template = pm.request.url.toString() + (pm.request.body?.raw ?? '');",
+          "",
+          "const send = (request) => new Promise((resolve, reject) => {",
+          "    pm.sendRequest(request, (error, response) => (error ? reject(error) : resolve(response)));",
+          "});",
+          "",
+          "async function create(path, body) {",
+          "    const response = await send({",
+          "        url: api + path,",
+          "        method: 'POST',",
+          "        header: { 'Content-Type': 'application/json' },",
+          "        body: { mode: 'raw', raw: JSON.stringify(body ?? {}) }",
+          "    });",
+          "    if (response.code !== 201) {",
+          "        throw new Error(`No se pudo preparar POST ${path}: ${response.code} ${response.text()}`);",
+          "    }",
+          "    return response.json().id;",
+          "}",
+          "",
+          "/** Deja en la variable un id que existe y sirve: conserva el actual o crea otro. */",
+          "async function ensure(name, path, createId, isUsable = () => true) {",
+          "    const id = pm.collectionVariables.get(name);",
+          "    const response = id && await send(`${api}${path}/${id}`);",
+          "    if (!id || response.code === 404 || (response.code === 200 && !isUsable(response.json()))) {",
+          "        pm.collectionVariables.set(name, await createId());",
+          "    }",
+          "    return pm.collectionVariables.get(name);",
+          "}",
+          "",
+          "const isActive = ({ status }) => status === 'ACTIVE';",
+          "",
+          "const customer = () => ensure('customerId', '/customers', () => create('/customers', {",
+          "    documentType: 'DNI',",
+          "    documentNumber: '00' + String(Math.floor(Math.random() * 1e6)).padStart(6, '0'),",
+          "    firstNames: 'Ana',",
+          "    lastNames: 'Pérez',",
+          "    phone: '987654321',",
+          "    email: 'ana@example.com'",
+          "}), isActive);",
+          "",
+          "const openAccount = async (currency = 'PEN') => create('/accounts', { customerId: await customer(), currency });",
+          "",
+          "// Con la misma cuenta, estas peticiones acabarían superando el límite diario. Cerrar es definitivo.",
+          "const spendsMoney = ['POST /accounts/{id}/withdrawals', 'POST /transfers'].includes(pm.info.requestName);",
+          "const needsNewAccount = spendsMoney || pm.info.requestName === 'POST /accounts/{id}/close';",
+          "",
+          "async function prepareAccount() {",
+          "    if (needsNewAccount) {",
+          "        pm.collectionVariables.unset('accountId');",
+          "    }",
+          "    const id = await ensure('accountId', '/accounts', () => openAccount(), isActive);",
+          "    if (spendsMoney) {",
+          "        await create(`/accounts/${id}/deposits`, { amount: JSON.parse(pm.request.body.raw).amount });",
+          "    }",
+          "    return id;",
+          "}",
+          "",
+          "// Una sola vez por petición, aunque la necesiten varios datos.",
+          "let preparedAccount;",
+          "const account = () => (preparedAccount ??= prepareAccount());",
+          "",
+          "/** Una cuenta distinta de la de origen y en su misma moneda, como exigen las transferencias. */",
+          "async function targetAccount() {",
+          "    const sourceId = await account();",
+          "    const { currency } = (await send(`${api}/accounts/${sourceId}`)).json();",
+          "    return ensure('targetAccountId', '/accounts', () => openAccount(currency),",
+          "        (target) => isActive(target) && target.id !== sourceId && target.currency === currency);",
+          "}",
+          "",
+          "const prerequisites = {",
+          "    customerId: customer,",
+          "    accountId: account,",
+          "    // Las transferencias salen de la cuenta con la que se está trabajando.",
+          "    sourceAccountId: async () => pm.collectionVariables.set('sourceAccountId', await account()),",
+          "    targetAccountId: targetAccount,",
+          "    // Con cuenta nueva, porque cada cuenta admite una sola tarjeta vigente. No sirve una cancelada, que ya no cambia",
+          "    // de estado, ni la de una cuenta congelada, que no se puede desbloquear.",
+          "    cardId: () => ensure('cardId', '/cards', async () => create(`/accounts/${await openAccount()}/cards`),",
+          "        ({ status, blockReasons }) => status !== 'CANCELLED' && !blockReasons.includes('ACCOUNT_FROZEN'))",
+          "};",
+          "",
+          "(async () => {",
+          "    for (const [name, prepare] of Object.entries(prerequisites)) {",
+          "        if (template.includes(`{{${name}}}`)) {",
+          "            await prepare();",
+          "        }",
+          "    }",
+          "})().catch((error) => pm.test('Prepara los datos', () => { throw error; }));"
+        ]
+      }
+    }
+  ],
+  "variable" : [
+    {
+      "key" : "baseUrl",
+      "value" : "http://localhost:8081"
+    },
+    {
+      "key" : "accountId",
+      "value" : ""
+    },
+    {
+      "key" : "cardId",
+      "value" : ""
+    },
+    {
+      "key" : "customerId",
+      "value" : ""
+    },
+    {
+      "key" : "sourceAccountId",
+      "value" : ""
+    },
+    {
+      "key" : "targetAccountId",
+      "value" : ""
+    }
+  ]
+}
