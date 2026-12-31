@@ -523,6 +523,7 @@ class DailyLimitTest {
   - `countsTowardsTheDailyLimitOfTheSourceOnly`: retiro de 3000.00 y transferencia de 2000.00 se aceptan; 0.01 más da `DAILY_LIMIT_EXCEEDED`; el destino conserva su límite completo.
   - `checksTheRulesInOrder`, quitando un problema cada vez: misma cuenta → origen cerrado o congelado → destino cerrado → moneda → saldo → límite. Tras cada rechazo, ningún saldo cambia.
   - `aFrozenTargetReceivesMoney`.
+  - `eachAccountHasItsOwnLimit`: dos cuentas del mismo titular; tras agotar 5000.00 PEN en una, la otra retira 5000.00.
   - Se adaptan además `MoneyTest` y `AccountTest`. En `MoneyTest` se añade: sumar monedas distintas da `CURRENCY_MISMATCH`, y un saldo puede superar 999999999999.99.
 - [ ] **Step 4: Ejecutar.** `./mvnw -q test`. Esperado: no compila.
 - [ ] **Step 5: Implementar.**
@@ -684,7 +685,7 @@ void reactivatingOnlyUndoesTheSuspension() {
 | `AccountPersistenceIT` | Ida y vuelta de una cuenta congelada con dos motivos y salida del día, y de una cerrada; `lockAll` devuelve `1…` antes que `f…`; el `CHECK` rechaza una cerrada con saldo o con motivos; más los casos de `SchemaIT` y `PersistenceIT`, sin la clave foránea a cliente |
 | `MoneyServiceIT` | Los actuales, con `DAILY_LIMIT_EXCEEDED` en el orden de reglas, y diez retiros simultáneos de 1000.00 PEN con saldo 20000.00: se aceptan cinco. En `failedCreditLeavesNoTrace` se comprueba también que la salida del día no cambia |
 | `AccountServiceIT` | Los actuales, más congelar, descongelar y cerrar, repetidos, sin segundo evento |
-| `DailyLimitConfigurationTest` | `ApplicationContextRunner`: `0`, `-1`, `abc` y una moneda ausente impiden arrancar |
+| `DailyLimitConfigurationTest` | `ApplicationContextRunner`: `0`, `-1`, `abc` y una moneda ausente impiden arrancar; con `PEN=100.00`, retirar 100.00 se acepta y 0.01 más da `DAILY_LIMIT_EXCEEDED` |
 | `AccountControllersTest` | Los de `AccountControllerTest` y `MoneyControllersTest`, `GET /customers/{id}/accounts`, los tres endpoints nuevos, cada error de la sección 11, `503`, y que la respuesta de cuenta no incluye `customerId` |
 
 - [ ] **Step 2: Ejecutar.** `./mvnw -q test-compile`. Esperado: no compila.
@@ -933,6 +934,8 @@ void noForeignKeyCrossesContexts() {
 }
 ```
 
+  Y `eachContextOnlyMapsItsOwnTables`: con el metamodelo de JPA, el esquema de cada `@Table` es el nombre del contexto donde está la entidad. El SQL nativo de `src/main` se revisa a mano (`grep -rn nativeQuery`) y solo nombra tablas de su contexto; el resultado va en el informe.
+
 - [ ] **Step 6: Recorrido por HTTP.** `BankApiIT` adapta `BankAccountApiIT`, `CardApiIT` y `CustomerApiIT`, y añade el ciclo suspender, reactivar, congelar y cerrar. Con `org.springframework.web` en `DEBUG`, el log no contiene documento, celular, correo ni número de tarjeta.
 - [ ] **Step 7: Verificar.** `./mvnw -q verify`, y después tres veces `./mvnw -q verify -Dit.test=ConcurrencyIT -DskipTests` (omite los unitarios y ejecuta el IT). Esperado: siempre código de salida 0.
 - [ ] **Step 8: Commit.** `git add domain-driven-design && git commit -m "test(ddd): cover races, failures and the whole journey"`
@@ -962,6 +965,7 @@ void noForeignKeyCrossesContexts() {
 - [ ] **Step 1: Generador.** Copiar `PostmanCollection` y sus dos tests. Colección "API del banco (DDD)", entorno "Banco DDD - local" y `baseUrl` `http://localhost:8081`.
 - [ ] **Step 2: Scripts.** Copiar los actuales con estos cambios:
   - `collection.pre-request.js`: `customerId` exige `status === 'ACTIVE'`; `accountId` y `targetAccountId`, también.
+  - `post-accounts-id-withdrawals.pre-request.js` y `post-transfers.pre-request.js`: usan siempre una cuenta de origen nueva, con saldo. Con la misma cuenta, tras 33 retiros de 150.00 en un día se superaría el límite diario.
   - `post-accounts-id-freeze.post-response.js`: un retiro da `422 ACCOUNT_FROZEN`; después descongela.
   - `post-accounts-id-withdrawals.post-response.js`: en una cuenta nueva con 6000.00, retirar 5000.00 responde `201`, y 0.01 más, `422 DAILY_LIMIT_EXCEEDED`.
   - `post-accounts-id-close`: el pre-request usa una cuenta nueva y vacía; el post-response comprueba `CLOSED` y que un depósito da `422 ACCOUNT_CLOSED`.
@@ -1030,16 +1034,16 @@ npx -y newman run postman/bank-ddd.postman_collection.json
   - `decisiones`: Contexto, Alternativas, Decisión, Consecuencias y Qué la haría cambiar.
   - `README.md`: orden de lectura y las cuatro preguntas del criterio 40, sin la respuesta, con el documento donde se responde cada una.
 - [ ] **Step 4: Dibujar los diagramas.** `npx -y @mermaid-js/mermaid-cli -i <archivo>.md -o <directorio temporal>/<archivo>.md` para cada documento, fuera del repo. Esperado: ningún error, y revisar las imágenes.
-- [ ] **Step 5: Verificación final.** Cada proyecto por separado, y DDD desde una copia aislada:
+- [ ] **Step 5: Verificar y commit.** `./mvnw -q verify`; `git add domain-driven-design && git commit -m "docs(ddd): add the DDD guide and its tests"`
+- [ ] **Step 6: Verificación final.** Cada proyecto por separado, y DDD desde una copia aislada:
 
 ```bash
-copy=$(mktemp -d) && git archive HEAD domain-driven-design | tar -x -C "$copy"   # después del commit del paso 6
+copy=$(mktemp -d) && git archive HEAD domain-driven-design | tar -x -C "$copy"
 (cd "$copy/domain-driven-design" && ./mvnw -q verify)
 (cd layered-architecture && ./mvnw -q verify)
 ```
 
   Después, las dos API en marcha a la vez con `DB_PORT=55432`, en 8080 y 8081, responden en `/v3/api-docs`. Un cliente creado en DDD da `404` en la de capas. En la de capas solo se hacen consultas `GET`, porque `bank` tiene datos del usuario. Al terminar, detener solo las dos API que arrancó esta tarea.
-- [ ] **Step 6: Commit.** Antes de la copia del paso 5: `./mvnw -q verify`; `git add domain-driven-design && git commit -m "docs(ddd): add the DDD guide and its tests"`
 
 ---
 
@@ -1054,7 +1058,7 @@ copy=$(mktemp -d) && git archive HEAD domain-driven-design | tar -x -C "$copy"  
 | 22–28 | 6 y 7 |
 | 29–32 | 5, 6 y 7 |
 | I1–I7 | 4 a 7; enlazadas en 9 |
-| 33–36 | 2, 7 y 9 |
+| 33–36 | 2 y 7 |
 | 37–40 | 9 |
 | 41 | 1 y 9 |
 | 42 y 43 | 9 |

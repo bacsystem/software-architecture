@@ -144,6 +144,28 @@ Documentación en español y código en inglés. Una palabra tiene un solo signi
 Las transferencias son parte de Cuentas: separarlas partiría la protección del saldo.
 No hay subdominio genérico; la autenticación lo sería, y queda fuera.
 
+### Qué es un contexto acotado
+
+Es un límite dentro del cual cada palabra tiene **un solo significado** y existe un único modelo. Fuera de él, la misma
+palabra puede significar otra cosa. La misma persona se ve distinta en cada uno:
+
+| Contexto | Cómo la llama | Qué le importa |
+|---|---|---|
+| Clientes | Cliente | Documento, celular, correo y si está suspendida |
+| Cuentas | Titular | Su id y su nombre |
+| Tarjetas | Nombre en la tarjeta | Solo el texto impreso |
+
+**Sin contextos** habría una única clase `Cliente` para todo, y un cambio pedido por Tarjetas podría romper Cuentas.
+
+**Cómo se reconoce un límite:** una palabra cambia de significado, las reglas son distintas o las partes cambian por
+motivos diferentes.
+
+**Con qué no confundirlo:**
+
+- No es un microservicio: aquí hay tres contextos en una sola aplicación.
+- No es un subdominio: ese es una parte del problema, y el contexto, de la solución.
+- No es solo una carpeta: si `cards` usara clases internas de `accounts`, no habría límite.
+
 ### Diagrama de contextos acotados
 
 Cada recuadro es un límite, con su lenguaje y sus datos. La misma persona tiene un modelo distinto en cada uno.
@@ -328,6 +350,7 @@ tarjeta vigente por cuenta.
 | `Account` guarda `DailyOutflow` (día e importe) | La cuenta protege su límite sin leer el historial | Sumar los movimientos del día |
 | El estado de cuenta y tarjeta se **deriva** | No puede existir una cuenta activa con motivos | Guardar estado y motivos por separado |
 | Transferencia en una transacción | El dinero nunca queda en camino. Excepción consciente a "un agregado por transacción" | Saga, propia de microservicios |
+| Eventos síncronos, en la misma transacción | Al responder "suspendido", ya no se puede retirar de ninguna cuenta. Si algo falla, se revierte todo, y no hay eventos perdidos ni desordenados. A cambio, un fallo en Tarjetas impide congelar la cuenta | Eventos posteriores al commit, que exigen outbox, reintentos e idempotencia: corresponden a la arquitectura de eventos |
 | No hay agregado `Transfer` | Es un id común a dos movimientos, sin ciclo de vida | Agregado con estados |
 | Dominio sin JPA, con entidades JPA aparte | Las reglas se leen sin ruido técnico. DDD no lo exige | Entidades anotadas |
 
@@ -522,11 +545,13 @@ com.example.bank
 ```mermaid
 flowchart TD
     W["web"] --> A["application"]
+    W --> D
     A --> D["domain"]
     I["infrastructure"] --> D
     I --> A
 ```
 
+- `web` usa del dominio los objetos de valor y los resultados, para convertirlos en peticiones y respuestas.
 - `domain` usa solo Java y las clases base de `shared` sin dependencias técnicas.
 - Los repositorios son interfaces de `domain`, sin tipos de Spring. Los implementa `infrastructure`.
 - Los listados son consultas de lectura simples; aquí DDD roza CQRS, y se documenta.
@@ -863,7 +888,7 @@ coinciden uno a uno, pero no siempre es así.
 2. Hacerlos pequeños. Por eso los movimientos no están dentro de la cuenta.
 3. Referirse a otros agregados solo por su id.
 4. Usar consistencia eventual fuera del límite. Este diseño **no la sigue** en la transferencia ni en la suspensión, y
-   la sección 6 y la 7 explican por qué.
+   la tabla de decisiones de la sección 6 explica por qué.
 
 ### Cuándo no usar DDD
 
