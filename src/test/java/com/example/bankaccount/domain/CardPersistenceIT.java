@@ -6,12 +6,18 @@ import com.example.bankaccount.support.IntegrationTest;
 import com.example.bankaccount.support.TestCustomers;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -105,9 +111,44 @@ class CardPersistenceIT {
         UUID oldest = cancelledCardOf(account, NOW.minusSeconds(1));
         cancelledCardOf(otherAccount(), NOW);
 
-        assertThat(cards.findByAccountIdOrderByCreatedAtDesc(account.getId()))
+        assertThat(cards.findByAccountIdOrderByCreatedAtDescIdDesc(account.getId()))
                 .extracting(Card::getId)
                 .containsExactly(newest, middle, oldest);
+    }
+
+    @Test
+    void ordersCardsCreatedAtTheSameTimeById() {
+        List<UUID> ids = Stream.generate(() -> cancelledCardOf(account, NOW)).limit(8)
+                // PostgreSQL ordena los UUID como texto; UUID.compareTo, con signo.
+                .sorted(Comparator.comparing(UUID::toString).reversed()).toList();
+
+        assertThat(cards.findByAccountIdOrderByCreatedAtDescIdDesc(account.getId()))
+                .extracting(Card::getId).containsExactlyElementsOf(ids);
+    }
+
+    @ParameterizedTest
+    @MethodSource
+    void onlyTheStatusCanChange(String field, Object value) {
+        Card card = cards.save(new Card(account, NUMBER, fingerprint(), NOW));
+        Object original = ReflectionTestUtils.getField(card, field);
+
+        ReflectionTestUtils.setField(card, field, value);
+        card.block();
+        cards.save(card);
+
+        Card stored = cards.findById(card.getId()).orElseThrow();
+        assertThat(stored.getStatus()).isEqualTo(CardStatus.BLOCKED);
+        assertThat(ReflectionTestUtils.getField(stored, field)).isEqualTo(original).isNotEqualTo(value);
+    }
+
+    static Stream<Arguments> onlyTheStatusCanChange() {
+        return Stream.of(
+                Arguments.of("accountId", UUID.randomUUID()),
+                Arguments.of("holderName", "Luis Soto"),
+                Arguments.of("lastFour", "0000"),
+                Arguments.of("numberFingerprint", "changed"),
+                Arguments.of("expiresOn", LocalDate.of(2040, 1, 31)),
+                Arguments.of("createdAt", NOW.plusSeconds(1)));
     }
 
     private List<UUID> lockableFromAnotherTransaction(UUID id) {

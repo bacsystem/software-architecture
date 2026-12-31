@@ -9,8 +9,6 @@ import com.example.bankaccount.domain.CustomerNotFoundException;
 import com.example.bankaccount.domain.CustomerRepository;
 import com.example.bankaccount.domain.Movement;
 import com.example.bankaccount.domain.MovementRepository;
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -36,9 +34,8 @@ public class AccountService {
     public Account open(UUID customerId, Currency currency) {
         Customer customer = customers.findById(customerId)
                 .orElseThrow(() -> new CustomerNotFoundException(customerId));
-        // PostgreSQL guarda microsegundos: sin truncar, la respuesta no coincidiría con lo guardado.
-        Instant now = Instant.now().truncatedTo(ChronoUnit.MICROS);
-        return accounts.save(new Account(accounts.nextAccountNumber(), customer, currency, now));
+        return accounts.save(new Account(accounts.nextAccountNumber(), customer, currency,
+                DatabaseTime.now()));
     }
 
     @Transactional(readOnly = true)

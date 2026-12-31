@@ -1255,7 +1255,7 @@ class CardApiIT {
 - [ ] **Step 2: Ejecutar toda la verificación**
 
 Run: `./mvnw -B verify`
-Expected: BUILD SUCCESS, 146 tests unitarios y web, y 39 de integración.
+Expected: BUILD SUCCESS, 157 tests unitarios y web, y 46 de integración.
 
 - [ ] **Step 3: Commit**
 

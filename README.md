@@ -42,7 +42,7 @@ el log al arrancar.
 
 ```bash
 ./mvnw test      # unitarios y web, sin Docker
-./mvnw verify    # todos; necesita Docker
+./mvnw verify    # todos; necesita Docker, bash y curl
 ```
 
 ## Recorrido con curl

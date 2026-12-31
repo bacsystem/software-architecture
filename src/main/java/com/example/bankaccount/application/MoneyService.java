@@ -9,7 +9,6 @@ import com.example.bankaccount.domain.Movement;
 import com.example.bankaccount.domain.MovementRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,12 +27,12 @@ public class MoneyService {
 
     @Transactional
     public Movement deposit(UUID accountId, BigDecimal amount) {
-        return movements.save(lock(accountId).deposit(amount, now()));
+        return movements.save(lock(accountId).deposit(amount, DatabaseTime.now()));
     }
 
     @Transactional
     public Movement withdraw(UUID accountId, BigDecimal amount) {
-        return movements.save(lock(accountId).withdraw(amount, now()));
+        return movements.save(lock(accountId).withdraw(amount, DatabaseTime.now()));
     }
 
     @Transactional
@@ -52,7 +51,7 @@ public class MoneyService {
         }
 
         UUID transferId = UUID.randomUUID();
-        Instant now = now();
+        Instant now = DatabaseTime.now();
         Movement out = movements.save(source.transferOut(amount, transferId, now));
         movements.save(target.transferIn(amount, transferId, now));
         return new Transfer(transferId, sourceId, targetId, out.getAmount(), source.getCurrency(), now);
@@ -61,10 +60,5 @@ public class MoneyService {
     private Account lock(UUID accountId) {
         return accounts.findByIdForUpdate(accountId)
                 .orElseThrow(() -> new AccountNotFoundException(accountId));
-    }
-
-    private static Instant now() {
-        // PostgreSQL guarda microsegundos: sin truncar, la respuesta no coincidiría con lo guardado.
-        return Instant.now().truncatedTo(ChronoUnit.MICROS);
     }
 }

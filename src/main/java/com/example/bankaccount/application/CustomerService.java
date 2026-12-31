@@ -5,8 +5,6 @@ import com.example.bankaccount.domain.BusinessRuleException.Rule;
 import com.example.bankaccount.domain.Customer;
 import com.example.bankaccount.domain.CustomerNotFoundException;
 import com.example.bankaccount.domain.CustomerRepository;
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,10 +21,8 @@ public class CustomerService {
 
     @Transactional
     public Customer create(NewCustomer data) {
-        // PostgreSQL guarda microsegundos: sin truncar, la respuesta no coincidiría con lo guardado.
-        Instant now = Instant.now().truncatedTo(ChronoUnit.MICROS);
         Customer customer = new Customer(data.documentType(), data.documentNumber(), data.firstNames(),
-                data.lastNames(), data.phone(), data.email(), now);
+                data.lastNames(), data.phone(), data.email(), DatabaseTime.now());
         if (customers.insertIfAbsent(customer) == 0) {
             throw new BusinessRuleException(Rule.CUSTOMER_ALREADY_EXISTS);
         }
