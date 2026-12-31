@@ -1,0 +1,27 @@
+spring:
+  application:
+    name: bank-ddd
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:${DB_PORT:5432}/bank_ddd}
+    username: ${DB_USERNAME:bank}
+    password: ${DB_PASSWORD:bank}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+      data-source-properties:
+        # El detalle de los errores de PostgreSQL incluye los valores de la fila, con datos personales.
+        logServerErrorDetail: false
+        # Una operación que espera más por una fila bloqueada se revierte y responde 503.
+        options: -c lock_timeout=${DB_LOCK_TIMEOUT_MS:5000}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+
+logging:
+  level:
+    # En DEBUG registra las excepciones con los valores rechazados, que pueden ser datos personales.
+    # Al ser más específico, se mantiene aunque se active DEBUG en org.springframework.web.
+    org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver: info
+
+server:
+  port: ${SERVER_PORT:8081}
