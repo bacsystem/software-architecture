@@ -4,7 +4,6 @@ import com.example.bankaccount.application.NewCustomer;
 import com.example.bankaccount.domain.DocumentType;
 import com.example.bankaccount.domain.PersonalData;
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -43,9 +42,7 @@ record CreateCustomerRequest(
         String phone,
 
         @NotNull(message = "Es obligatorio")
-        @Email(message = ContactRequest.EMAIL_MESSAGE)
-        @Pattern(regexp = ContactRequest.EMAIL_TEXT, message = ContactRequest.EMAIL_MESSAGE)
-        @Size(max = 254, message = "Admite 254 caracteres como máximo")
+        @ValidEmail
         @Schema(example = "ana@example.com")
         String email) {
 

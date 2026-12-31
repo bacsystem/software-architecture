@@ -44,7 +44,7 @@ class ApiExceptionHandlerTest {
     @RestController
     static class FailingController {
 
-        record Body(@NotNull(message = "Es obligatorio") String name) {
+        record Body(@NotNull(message = "Es obligatorio") String name, UUID reference, Integer count) {
         }
 
         @GetMapping("/failing/not-found/{id}")
@@ -146,6 +146,32 @@ class ApiExceptionHandlerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
                 .andExpect(jsonPath("$.errors").doesNotExist());
+    }
+
+    // Jackson se detiene en el tipo incorrecto, antes de llegar a la parte mal formada.
+    @ParameterizedTest
+    @ValueSource(strings = {"{\"reference\": 98x}", "{\"reference\": 98", "{\"reference\": \"abc\"x}",
+            "{\"reference\": \"abc\", \"name\": }", "{\"reference\": true, \"name\"", "{\"count\": \"abc\"x}",
+            "{\"count\": 99999999999x}", "{\"name\": {\"a\": 1x}}",
+            "{\"reference\": 98} 5", "{\"reference\": 98}{\"b\": 1}", "{\"reference\": {\"a\": 1}} []",
+            "{\"count\": \"abc\"} null", "5 6"})
+    void reportsMalformedJsonAfterAWrongType(String body) throws Exception {
+        reportsMalformedJson(body);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            reference | {"reference": 98, "name": "Ana"}
+            reference | {"reference": "abc", "name": "Ana"}
+            reference | {"reference": {"a": [1]}, "name": "Ana"}
+            count     | {"count": "abc", "name": "Ana"}
+            """)
+    void namesTheFieldWithAWrongType(String field, String body) throws Exception {
+        mvc.perform(post("/failing/body").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.length()").value(1))
+                .andExpect(jsonPath("$.errors[0].field").value(field))
+                .andExpect(jsonPath("$.errors[0].message").value("Formato no válido"));
     }
 
     @Test

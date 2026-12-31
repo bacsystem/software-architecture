@@ -3,6 +3,24 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 El proyecto sigue [SemVer](https://semver.org/lang/es/).
 
+## [0.2.2] - 2026-12-31
+
+### Added
+
+- Entorno de Postman para la API en local.
+
+### Fixed
+
+- El correo con una sola letra antes de la `@` ya no se puede deducir de su versión
+  enmascarada: se muestra como `***@example.com`.
+- La lista de cuentas de un cliente se envía con `Cache-Control: no-store`.
+- El JSON mal formado responde siempre sin `errors`, también si antes hay un campo
+  con un tipo incorrecto o si sobra contenido al final.
+- La colección de Postman funciona también con una cuenta en dólares o con una tarjeta
+  que se canceló fuera de Postman.
+- Al generar la colección, un endpoint cuya petición no se puede crear bien hace fallar
+  el test con un mensaje que dice qué falta.
+
 ## [0.2.1] - 2026-12-30
 
 ### Added

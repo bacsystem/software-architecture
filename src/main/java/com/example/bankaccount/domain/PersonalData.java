@@ -56,8 +56,11 @@ public final class PersonalData {
         return maskDocument(phone.substring(phone.length() - NATIONAL_PHONE_LENGTH));
     }
 
+    /** Muestra la primera letra, salvo si la parte local no tiene más: quedaría el correo completo a la vista. */
     public static String maskEmail(String email) {
         // La parte local puede llevar una @ entre comillas y empezar por un carácter de dos unidades UTF-16.
-        return email.substring(0, email.offsetByCodePoints(0, 1)) + "***" + email.substring(email.lastIndexOf('@'));
+        int at = email.lastIndexOf('@');
+        int visible = email.offsetByCodePoints(0, 1);
+        return (visible < at ? email.substring(0, visible) : "") + "***" + email.substring(at);
     }
 }

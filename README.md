@@ -90,11 +90,17 @@ curl -sS -X PUT -H 'Content-Type: application/json' \
 
 ## Colección de Postman
 
-Importa `postman/bank-account-api.postman_collection.json` en Postman. Cada petición
-funciona por separado y se puede repetir: su pre-request crea el cliente, la cuenta,
-el saldo o la tarjeta que falten, y su post-response comprueba la respuesta y guarda
-el `id` para las demás. Si la API no está en `http://localhost:8080`, cambia la
-variable `baseUrl`.
+Importa en Postman estos dos archivos y elige el entorno «Cuenta bancaria - local»:
+
+- `postman/bank-account-api.postman_collection.json`: las peticiones, con sus scripts.
+- `postman/local.postman_environment.json`: la dirección de la API, en `baseUrl`. Para
+  otro servidor, duplica el entorno y cambia ese valor.
+
+La carpeta `postman/scripts` no se importa: la colección ya incluye su contenido.
+
+Cada petición funciona por separado y se puede repetir: su pre-request crea el
+cliente, la cuenta, el saldo o la tarjeta que falten, y su post-response comprueba la
+respuesta y guarda el `id` para las demás, en las variables de la colección.
 
 Para ejecutarla entera desde la terminal, con la API en marcha y Node.js instalado:
 
@@ -116,6 +122,12 @@ La colección se genera desde OpenAPI; no la edites a mano.
 3. Si el endpoint necesita pasos propios, añádelos en
    `postman/scripts/<método>-<ruta>.pre-request.js` o `.post-response.js`, por ejemplo
    `post-accounts-id-cards.pre-request.js`, y repite el paso 2.
+4. Si usa el `id` de un recurso nuevo, añade cómo crearlo en `prerequisites`, en
+   `postman/scripts/collection.pre-request.js`. Por ejemplo, `/branches/{id}` necesita
+   `branchId`.
+
+Si el test no puede crear la petición, falla y dice qué falta. No admite cuerpos que no
+sean JSON, como subir un archivo, ni parámetros en cookies.
 
 ## Reglas principales
 
