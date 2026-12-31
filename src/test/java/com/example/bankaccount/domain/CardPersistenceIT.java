@@ -96,12 +96,15 @@ class CardPersistenceIT {
     }
 
     @Test
-    void findsUsedFingerprints() {
-        String fingerprint = fingerprint();
-        cards.save(new Card(account, NUMBER, fingerprint, NOW));
+    void insertsTheCardUnlessItsFingerprintExists() {
+        Card card = new Card(account, NUMBER, fingerprint(), NOW);
+        Card repeated = new Card(otherAccount(), NUMBER, card.getNumberFingerprint(), NOW);
 
-        assertThat(cards.existsByNumberFingerprint(fingerprint)).isTrue();
-        assertThat(cards.existsByNumberFingerprint(fingerprint())).isFalse();
+        assertThat(insertIfAbsent(card)).isEqualTo(1);
+        assertThat(insertIfAbsent(repeated)).isZero();
+
+        assertThat(cards.findById(card.getId()).orElseThrow()).usingRecursiveComparison().isEqualTo(card);
+        assertThat(cards.findById(repeated.getId())).isEmpty();
     }
 
     @Test
@@ -156,6 +159,10 @@ class CardPersistenceIT {
         separate.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         return separate.execute(tx -> jdbc.queryForList(
                 "select id from card where id = ? for update skip locked", UUID.class, id));
+    }
+
+    private int insertIfAbsent(Card card) {
+        return new TransactionTemplate(transactionManager).execute(tx -> cards.insertIfAbsent(card));
     }
 
     private boolean hasOpenCard() {

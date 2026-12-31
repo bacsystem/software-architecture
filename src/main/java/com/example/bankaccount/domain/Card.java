@@ -5,8 +5,6 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
@@ -22,8 +20,8 @@ public class Card {
 
     private static final int VALIDITY_YEARS = 5;
 
+    // Sin @GeneratedValue: la emisión usa INSERT ... ON CONFLICT y necesita el id antes de guardar.
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
     @Column(name = "account_id", nullable = false, updatable = false)
@@ -52,6 +50,7 @@ public class Card {
     }
 
     public Card(Account account, CardNumber number, String numberFingerprint, Instant createdAt) {
+        this.id = UUID.randomUUID();
         this.accountId = account.getId();
         this.holderName = account.getHolderName();
         this.lastFour = number.lastFour();

@@ -41,13 +41,12 @@ public class CardService {
         }
 
         CardNumber number;
-        String numberFingerprint;
+        Card card;
         do {
             number = CardNumber.random(random);
-            numberFingerprint = fingerprint.of(number);
-        } while (cards.existsByNumberFingerprint(numberFingerprint));
-
-        return new IssuedCard(cards.save(new Card(account, number, numberFingerprint, DatabaseTime.now())), number);
+            card = new Card(account, number, fingerprint.of(number), DatabaseTime.now());
+        } while (cards.insertIfAbsent(card) == 0);
+        return new IssuedCard(card, number);
     }
 
     @Transactional(readOnly = true)
