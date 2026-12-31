@@ -8,6 +8,9 @@ No incluye autenticación: cualquiera que conozca el `id` de un cliente puede ve
 sus datos enmascarados y sus cuentas, cambiar su contacto y abrir cuentas a su
 nombre. Usa solo datos ficticios.
 
+Está organizada por capas (`web`, `application`, `domain`). Ejecuta todos los comandos dentro de esta
+carpeta, `layered-architecture`.
+
 ## Requisitos
 
 - JDK 21 o posterior
