@@ -152,7 +152,9 @@ class ApiExceptionHandlerTest {
     @ParameterizedTest
     @ValueSource(strings = {"{\"reference\": 98x}", "{\"reference\": 98", "{\"reference\": \"abc\"x}",
             "{\"reference\": \"abc\", \"name\": }", "{\"reference\": true, \"name\"", "{\"count\": \"abc\"x}",
-            "{\"count\": 99999999999x}", "{\"name\": {\"a\": 1x}}"})
+            "{\"count\": 99999999999x}", "{\"name\": {\"a\": 1x}}",
+            "{\"reference\": 98} 5", "{\"reference\": 98}{\"b\": 1}", "{\"reference\": {\"a\": 1}} []",
+            "{\"count\": \"abc\"} null", "5 6"})
     void reportsMalformedJsonAfterAWrongType(String body) throws Exception {
         reportsMalformedJson(body);
     }
