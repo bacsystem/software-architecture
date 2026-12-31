@@ -3,9 +3,13 @@ package com.example.bankaccount.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.awaitility.Awaitility.await;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.mock;
 
 import com.example.bankaccount.domain.Account;
 import com.example.bankaccount.domain.AccountNotFoundException;
+import com.example.bankaccount.domain.AccountRepository;
 import com.example.bankaccount.domain.BusinessRuleException;
 import com.example.bankaccount.domain.BusinessRuleException.Rule;
 import com.example.bankaccount.domain.Card;
@@ -50,6 +54,9 @@ class CardServiceIT {
     CardRepository cards;
 
     @Autowired
+    AccountRepository accountRepository;
+
+    @Autowired
     JdbcTemplate jdbc;
 
     @Autowired
@@ -83,11 +90,10 @@ class CardServiceIT {
     @Test
     void changingTheKeyStopsDetectingEarlierNumbers() {
         CardNumber number = new CardNumber("9999991234567893");
-        Account account = accounts.get(account());
-        cards.save(new Card(account, number, new CardFingerprint("old-key").of(number), account.getCreatedAt()));
+        assertThat(insertWithKey("old-key", number)).isEqualTo(1);
 
-        assertThat(cards.existsByNumberFingerprint(new CardFingerprint("old-key").of(number))).isTrue();
-        assertThat(cards.existsByNumberFingerprint(new CardFingerprint("new-key").of(number))).isFalse();
+        assertThat(insertWithKey("old-key", number)).isZero();
+        assertThat(insertWithKey("new-key", number)).isEqualTo(1);
     }
 
     @Test
@@ -149,6 +155,35 @@ class CardServiceIT {
         assertThat(service.list(account)).hasSize(1);
     }
 
+    /** Otra emisión aún sin confirmar ha elegido el mismo número: solo la base de datos puede detectarlo. */
+    @Test
+    void usesAnotherNumberWhenASimultaneousIssueTakesTheSameOne() throws Exception {
+        String repeated = UUID.randomUUID().toString();
+        String free = UUID.randomUUID().toString();
+        UUID first = account();
+        UUID second = account();
+        TransactionTemplate transaction = new TransactionTemplate(transactionManager);
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+        try {
+            Future<IssuedCard> waiting = transaction.execute(tx -> {
+                serviceWithFingerprints(repeated).issue(first);
+                CardService other = serviceWithFingerprints(repeated, free);
+                Future<IssuedCard> submitted = executor.submit(() -> transaction.execute(tx2 -> other.issue(second)));
+                await().atMost(Duration.ofSeconds(10)).until(this::someTransactionWaitsForALock);
+                return submitted;
+            });
+
+            IssuedCard issued = waiting.get(30, TimeUnit.SECONDS);
+            Card stored = service.get(issued.card().getId());
+            assertThat(stored.getNumberFingerprint()).isEqualTo(free);
+            assertThat(stored.getLastFour()).isEqualTo(issued.number().lastFour());
+        } finally {
+            executor.shutdownNow();
+        }
+        assertThat(service.list(first)).extracting(Card::getNumberFingerprint).containsExactly(repeated);
+        assertThat(service.list(second)).hasSize(1);
+    }
+
     @Test
     void statusChangesCannotReviveACardBeingCancelled() throws Exception {
         UUID active = service.issue(account()).card().getId();
@@ -169,6 +204,18 @@ class CardServiceIT {
         assertThatExceptionOfType(CardNotFoundException.class).isThrownBy(() -> service.block(unknown));
         assertThatExceptionOfType(CardNotFoundException.class).isThrownBy(() -> service.unblock(unknown));
         assertThatExceptionOfType(CardNotFoundException.class).isThrownBy(() -> service.cancel(unknown));
+    }
+
+    private int insertWithKey(String key, CardNumber number) {
+        Account account = accounts.get(account());
+        Card card = new Card(account, number, new CardFingerprint(key).of(number), account.getCreatedAt());
+        return new TransactionTemplate(transactionManager).execute(tx -> cards.insertIfAbsent(card));
+    }
+
+    private CardService serviceWithFingerprints(String first, String... next) {
+        CardFingerprint fingerprint = mock();
+        given(fingerprint.of(any())).willReturn(first, next);
+        return new CardService(accountRepository, cards, fingerprint);
     }
 
     private UUID account() {

@@ -8,6 +8,8 @@ El proyecto sigue [SemVer](https://semver.org/lang/es/).
 ### Fixed
 
 - Las tarjetas creadas en el mismo instante aparecen siempre en el mismo orden.
+- Si dos emisiones simultáneas generan el mismo número de tarjeta, una usa otro número
+  en lugar de responder `500`.
 
 ## [0.2.2] - 2026-12-31
 
