@@ -612,14 +612,21 @@ erDiagram
 
 ### Ejecución local
 
+Los dos proyectos usan el **mismo servidor** PostgreSQL y **bases distintas**. Las próximas arquitecturas harán lo
+mismo: así cada una puede llamar a sus esquemas como sus contextos sin chocar con las demás.
+
 | | `layered-architecture` | `domain-driven-design` |
 |---|---|---|
 | API | 8080 | 8081 (`SERVER_PORT`) |
-| PostgreSQL | 5432 (`DB_PORT`) | 5433 (`DB_PORT`) |
-| Proyecto de Compose | `bank-account-api` | `bank-ddd` |
+| Servidor PostgreSQL | `DB_PORT`, 5432 por defecto | El mismo `DB_PORT`, 5432 por defecto |
+| Base de datos | `bank` | `bank_ddd` |
 
-Los puertos 8081 y 5433 estaban libres en este equipo el 2026-12-31. El README explica cómo comprobarlo antes de
-arrancar: `lsof -nP -iTCP:5433 -sTCP:LISTEN`, y lo mismo con 8081.
+- La base se crea una vez: `docker exec <contenedor> createdb -U bank bank_ddd`. Flyway crea los esquemas y las tablas.
+- En este equipo el servidor es `bank-account-api-postgres-1`, en el puerto 55432 (`export DB_PORT=55432`).
+- El proyecto tiene su propio `compose.yaml` (`bank-ddd`), que ya crea `bank_ddd`, para quien no tenga un servidor en marcha.
+- Los tests no usan este servidor: Testcontainers crea uno temporal.
+- Borrar el volumen del servidor borra los datos de todos los proyectos. El README lo advierte.
+- Antes de arrancar se comprueba que 8081 está libre: `lsof -nP -iTCP:8081 -sTCP:LISTEN`.
 
 ## 11. API
 
@@ -785,7 +792,7 @@ Los nombres se ajustaron a los de este diseño.
     de agregado, quién impone el límite diario y cómo se entera Tarjetas de un congelamiento.
 41. `layered-architecture` conserva el historial (`git log --follow`) y su `verify` termina en verde.
 42. El `verify` de `domain-driven-design` termina en verde desde una copia aislada de la carpeta.
-43. Los dos proyectos se ejecutan a la vez con sus valores por defecto.
+43. Los dos proyectos se ejecutan a la vez contra el mismo servidor, cada uno con su base, sin ver los datos del otro.
 44. La colección de Postman cubre todos los endpoints y termina sin fallos dos veces seguidas. Incluye cuenta congelada,
     límite excedido y cierre.
 45. El README raíz enlaza cada arquitectura disponible, su documentación y su colección.

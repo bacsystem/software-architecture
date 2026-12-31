@@ -22,13 +22,13 @@
 - En una operación de escritura, la primera lectura de un agregado existente ya lo bloquea. Orden: cliente → cuentas → tarjetas. Varias cuentas se bloquean con `ORDER BY id` en la base; nunca se ordena con `UUID.compareTo`.
 - Eventos con `ApplicationEventPublisher` y `@EventListener`. Nunca `@TransactionalEventListener` ni `@ApplicationModuleListener`.
 - La hora se pide después de bloquear, truncada a microsegundos. Límite diario: 5000.00 PEN y 1500.00 USD, día en `America/Lima`. Vencimiento de tarjetas en UTC.
-- `lock_timeout` de 5 s y pool de 10, configurables. API en 8081 (`SERVER_PORT`), PostgreSQL en 5433 (`DB_PORT`), Compose `bank-ddd`.
+- `lock_timeout` de 5 s y pool de 10, configurables. API en 8081 (`SERVER_PORT`). Mismo servidor PostgreSQL que el proyecto por capas (`DB_PORT`, 5432 por defecto) y base propia, `bank_ddd`. Compose `bank-ddd`, solo para quien no tenga servidor.
 - Todo campo simple de un DTO lleva `@Schema(example = "…")`, salvo fechas e identificadores: la colección de Postman sale de ahí.
 - Los bloqueos se toman con JPA, no con `JdbcTemplate`: solo así un bloqueo agotado llega como `PessimisticLockingFailureException` y responde `503`.
 - Errores `application/problem+json` con `code`. Repetir una acción de estado responde `200` sin cambios.
 - Documento, celular, correo y número de tarjeta completos no aparecen en respuestas, `toString()`, errores ni logs, salvo el número en la respuesta de emisión. Las respuestas con datos del cliente o el número completo llevan `Cache-Control: no-store`.
 - Tests `*Test`: sin Docker, con `./mvnw test`. Tests `*IT`: Testcontainers, con `./mvnw verify`. Si Docker no responde, la tarea se reporta como BLOCKED; no se sustituye PostgreSQL.
-- No detener ni borrar contenedores, volúmenes ni procesos ajenos. En este equipo, los puertos 5432 y 55432 y el proyecto de Compose `bank-account-api` ya están en uso.
+- No detener ni borrar contenedores, volúmenes ni procesos ajenos. En este equipo el servidor compartido es `bank-account-api-postgres-1`, en el puerto 55432: se le añade la base `bank_ddd` y no se detiene, no se borra y no se escribe en su base `bank`. `postgres-dev` (5432) es de otros proyectos y no se usa.
 - El plan fija firmas, reglas y tests; el cuerpo lo escribe quien implementa. Si una indicación contiene un defecto, se corrige y se explica en el informe, sin debilitar los tests.
 - Código en inglés; mensajes al usuario, comentarios y documentación en español. Commits en inglés, Conventional Commits. Solo datos ficticios.
 
@@ -127,8 +127,8 @@ git log --follow --oneline -- layered-architecture/src/main/java/com/example/ban
 
 - [ ] **Step 1: Proyecto.** Copiar wrapper, `pom.xml` y `compose.yaml` de `layered-architecture`. Cambios:
   - `pom.xml`: `artifactId` `bank-ddd`, versión `0.1.0-SNAPSHOT`, BOM `org.springframework.modulith:spring-modulith-bom:2.2.0`, `spring-modulith-api` y `spring-modulith-starter-test` (`test`).
-  - `compose.yaml`: `name: bank-ddd` y puerto `127.0.0.1:${DB_PORT:-5433}:5432`.
-  - `application.yaml`: el actual, con nombre `bank-ddd`, `DB_PORT` 5433, `server.port: ${SERVER_PORT:8081}`, `maximum-pool-size: ${DB_POOL_SIZE:10}` y, en `data-source-properties`, `options: -c lock_timeout=${DB_LOCK_TIMEOUT_MS:5000}`. Se conserva `logServerErrorDetail: false`.
+  - `compose.yaml`: `name: bank-ddd` y `POSTGRES_DB: bank_ddd`. El puerto no cambia.
+  - `application.yaml`: el actual, con nombre `bank-ddd`, base `bank_ddd` en la URL, `server.port: ${SERVER_PORT:8081}`, `maximum-pool-size: ${DB_POOL_SIZE:10}` y, en `data-source-properties`, `options: -c lock_timeout=${DB_LOCK_TIMEOUT_MS:5000}`. Se conserva `logServerErrorDetail: false`.
 - [ ] **Step 2: Soporte de tests.**
   - `MutableClock extends Clock`: por defecto da la hora del sistema; `setTo(Instant)` la fija y `reset()` la suelta. `IntegrationTest` lo registra como `@Primary` y lo suelta después de cada test.
   - Las clases de ayuda que necesitan servicios son `@Component` en `com.example.bank.support`, que entra en el escaneo.
@@ -967,16 +967,18 @@ void noForeignKeyCrossesContexts() {
   - `post-accounts-id-close`: el pre-request usa una cuenta nueva y vacía; el post-response comprueba `CLOSED` y que un depósito da `422 ACCOUNT_CLOSED`.
   - `post-customers-id-suspend.post-response.js`: abrir una cuenta da `422 CUSTOMER_SUSPENDED`; después reactiva.
 - [ ] **Step 3: Generar.** `./mvnw -q verify -Dit.test=PostmanCollectionIT`. La primera vez falla y escribe la colección; revisarla y repetir. Esperado: código de salida 0.
-- [ ] **Step 4: README del proyecto.** Los apartados del actual, con los puertos nuevos; cómo comprobar que están libres (`lsof -nP -iTCP:5433 -sTCP:LISTEN` y 8081); `DB_LOCK_TIMEOUT_MS`, `DB_POOL_SIZE`, `DAILY_LIMIT_PEN` y `DAILY_LIMIT_USD`; un recorrido con curl que incluya congelar, superar el límite, suspender y cerrar; los límites conocidos de la sección 14, con la falta de autenticación al principio; y el enlace a `docs/README.md`. `LiveApiIT` ejecuta ese recorrido, como ahora.
+- [ ] **Step 4: README del proyecto.** Los apartados del actual, con los puertos nuevos; cómo comprobar que 8081 está libre (`lsof -nP -iTCP:8081 -sTCP:LISTEN`); las dos formas de tener la base (crear `bank_ddd` en un servidor existente con `createdb`, o el `compose.yaml` propio), con el aviso de que borrar el volumen de un servidor compartido borra todas sus bases; `DB_LOCK_TIMEOUT_MS`, `DB_POOL_SIZE`, `DAILY_LIMIT_PEN` y `DAILY_LIMIT_USD`; un recorrido con curl que incluya congelar, superar el límite, suspender y cerrar; los límites conocidos de la sección 14, con la falta de autenticación al principio; y el enlace a `docs/README.md`. `LiveApiIT` ejecuta ese recorrido, como ahora.
 - [ ] **Step 5: CHANGELOG y raíz.** `CHANGELOG.md` con `## [Unreleased]` y lo añadido. En el `README.md` de la raíz, la fila de DDD.
-- [ ] **Step 6: Ejecutar la colección de verdad.** Con Compose y la API de DDD en marcha, sobre una base vacía:
+- [ ] **Step 6: Ejecutar la colección de verdad.** Con la API de DDD en marcha sobre `bank_ddd` recién creada en el servidor compartido:
 
 ```bash
+docker exec bank-account-api-postgres-1 createdb -U bank bank_ddd   # si ya existe, detenerse e informar
+DB_PORT=55432 ./mvnw spring-boot:run                                # en segundo plano
 npx -y newman run postman/bank-ddd.postman_collection.json
 npx -y newman run postman/bank-ddd.postman_collection.json
 ```
 
-  Esperado: 0 fallos las dos veces. Al terminar, detener solo lo que arrancó esta tarea: la API por su PID y `docker compose -p bank-ddd down`.
+  Esperado: 0 fallos las dos veces. Al terminar, detener solo la API que arrancó esta tarea, por su PID. La base `bank_ddd` se conserva para el usuario.
 - [ ] **Step 7: Verificar y commit.** `./mvnw -q verify`; `git add README.md domain-driven-design && git commit -m "docs(ddd): add the Postman collection and the README"`
 
 ---
@@ -1036,7 +1038,7 @@ copy=$(mktemp -d) && git archive HEAD domain-driven-design | tar -x -C "$copy"  
 (cd layered-architecture && ./mvnw -q verify)
 ```
 
-  Después, las dos API en marcha a la vez, en 8080 y 8081, responden en `/v3/api-docs`. La base de la de capas se arranca **siempre** con `docker compose -p layered-check` y un `DB_PORT` comprobado con `lsof`, por ejemplo 55433: el proyecto `bank-account-api` y los puertos 5432 y 55432 ya están en uso por contenedores del usuario. El criterio 43 pide los valores por defecto; si 5432 sigue ocupado, el informe dice que solo se probó con otro puerto. Al terminar, detener solo lo que arrancó esta tarea.
+  Después, las dos API en marcha a la vez con `DB_PORT=55432`, en 8080 y 8081, responden en `/v3/api-docs`. Un cliente creado en DDD da `404` en la de capas. En la de capas solo se hacen consultas `GET`, porque `bank` tiene datos del usuario. Al terminar, detener solo las dos API que arrancó esta tarea.
 - [ ] **Step 6: Commit.** Antes de la copia del paso 5: `./mvnw -q verify`; `git add domain-driven-design && git commit -m "docs(ddd): add the DDD guide and its tests"`
 
 ---
