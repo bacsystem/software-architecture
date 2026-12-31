@@ -23,5 +23,11 @@ logging:
     # Al ser más específico, se mantiene aunque se active DEBUG en org.springframework.web.
     org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver: info
 
+accounts:
+  # Dinero que puede salir de cada cuenta en un día de Lima. Sin un importe válido para cada moneda, no arranca.
+  daily-limit:
+    PEN: ${DAILY_LIMIT_PEN:5000.00}
+    USD: ${DAILY_LIMIT_USD:1500.00}
+
 server:
   port: ${SERVER_PORT:8081}

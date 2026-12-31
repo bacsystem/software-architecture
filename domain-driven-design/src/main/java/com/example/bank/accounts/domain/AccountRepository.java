@@ -24,7 +24,7 @@ public interface AccountRepository {
 
     Optional<Account> lock(AccountId id);
 
-    /** Las que existan, sin orden prometido. */
+    /** Las que existan, en el orden en que se bloquean. */
     List<Account> lockAll(Collection<AccountId> ids);
 
     /** Las cuentas no cerradas del titular. */
