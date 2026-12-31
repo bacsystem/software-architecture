@@ -15,7 +15,11 @@ El proyecto sigue [SemVer](https://semver.org/lang/es/).
   enmascarada: se muestra como `***@example.com`.
 - La lista de cuentas de un cliente se envía con `Cache-Control: no-store`.
 - El JSON mal formado responde siempre sin `errors`, también si antes hay un campo
-  con un tipo incorrecto.
+  con un tipo incorrecto o si sobra contenido al final.
+- La colección de Postman funciona también con una cuenta en dólares o con una tarjeta
+  que se canceló fuera de Postman.
+- Al generar la colección, un endpoint cuya petición no se puede crear bien hace fallar
+  el test con un mensaje que dice qué falta.
 
 ## [0.2.1] - 2026-12-30
 

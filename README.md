@@ -122,6 +122,12 @@ La colección se genera desde OpenAPI; no la edites a mano.
 3. Si el endpoint necesita pasos propios, añádelos en
    `postman/scripts/<método>-<ruta>.pre-request.js` o `.post-response.js`, por ejemplo
    `post-accounts-id-cards.pre-request.js`, y repite el paso 2.
+4. Si usa el `id` de un recurso nuevo, añade cómo crearlo en `prerequisites`, en
+   `postman/scripts/collection.pre-request.js`. Por ejemplo, `/branches/{id}` necesita
+   `branchId`.
+
+Si el test no puede crear la petición, falla y dice qué falta. No admite cuerpos que no
+sean JSON, como subir un archivo, ni parámetros en cookies.
 
 ## Reglas principales
 

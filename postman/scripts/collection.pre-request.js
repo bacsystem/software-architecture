@@ -20,10 +20,11 @@ async function create(path, body) {
     return response.json().id;
 }
 
-/** Deja en la variable un id que existe: conserva el actual o crea otro. */
-async function ensure(name, path, createId) {
+/** Deja en la variable un id que existe y sirve: conserva el actual o crea otro. */
+async function ensure(name, path, createId, isUsable = () => true) {
     const id = pm.collectionVariables.get(name);
-    if (!id || (await send(`${api}${path}/${id}`)).code === 404) {
+    const response = id && await send(`${api}${path}/${id}`);
+    if (!id || response.code === 404 || (response.code === 200 && !isUsable(response.json()))) {
         pm.collectionVariables.set(name, await createId());
     }
     return pm.collectionVariables.get(name);
@@ -38,18 +39,27 @@ const customer = () => ensure('customerId', '/customers', () => create('/custome
     email: 'ana@example.com'
 }));
 
-const openAccount = async () => create('/accounts', { customerId: await customer(), currency: 'PEN' });
+const openAccount = async (currency = 'PEN') => create('/accounts', { customerId: await customer(), currency });
 
-const account = () => ensure('accountId', '/accounts', openAccount);
+const account = () => ensure('accountId', '/accounts', () => openAccount());
+
+/** Una cuenta distinta de la de origen y en su misma moneda, como exigen las transferencias. */
+async function targetAccount() {
+    const sourceId = await account();
+    const { currency } = (await send(`${api}/accounts/${sourceId}`)).json();
+    return ensure('targetAccountId', '/accounts', () => openAccount(currency),
+        (target) => target.id !== sourceId && target.currency === currency);
+}
 
 const prerequisites = {
     customerId: customer,
     accountId: account,
     // Las transferencias salen de la cuenta con la que se está trabajando.
     sourceAccountId: async () => pm.collectionVariables.set('sourceAccountId', await account()),
-    targetAccountId: () => ensure('targetAccountId', '/accounts', openAccount),
-    // Con cuenta nueva, porque cada cuenta admite una sola tarjeta vigente.
-    cardId: () => ensure('cardId', '/cards', async () => create(`/accounts/${await openAccount()}/cards`))
+    targetAccountId: targetAccount,
+    // Con cuenta nueva, porque cada cuenta admite una sola tarjeta vigente. Una cancelada ya no cambia de estado.
+    cardId: () => ensure('cardId', '/cards', async () => create(`/accounts/${await openAccount()}/cards`),
+        ({ status }) => status !== 'CANCELLED')
 };
 
 (async () => {
