@@ -60,6 +60,35 @@ class CardSchemaIT {
         assertRejected(UUID.randomUUID(), "ACTIVE", "1234", fingerprint());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"id", "account_id", "holder_name", "last_four", "number_fingerprint", "expires_on",
+            "status", "created_at"})
+    void requiresEveryColumn(String column) {
+        insertCard(account, "ACTIVE", "1234", fingerprint());
+
+        assertThatExceptionOfType(DataIntegrityViolationException.class)
+                .isThrownBy(() -> jdbc.update("update card set " + column + " = null where account_id = ?", account))
+                .withMessageContaining("not-null constraint");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"holder_name, 120", "number_fingerprint, 64"})
+    void limitsTheLengthOfTexts(String column, int length) {
+        insertCard(account, "ACTIVE", "1234", fingerprint());
+        String update = "update card set " + column + " = ? where account_id = ?";
+
+        assertThat(jdbc.update(update, "x".repeat(length), account)).isEqualTo(1);
+        assertThatExceptionOfType(DataIntegrityViolationException.class)
+                .isThrownBy(() -> jdbc.update(update, "x".repeat(length + 1), account))
+                .withMessageContaining("character varying(" + length + ")");
+    }
+
+    @Test
+    void indexesTheCardHistoryOfEachAccount() {
+        assertThat(jdbc.queryForList("select indexdef from pg_indexes where indexname = 'card_account_history_idx'",
+                String.class)).singleElement().asString().endsWith("(account_id, created_at DESC)");
+    }
+
     private void assertRejected(UUID accountId, String status, String lastFour, String fingerprint) {
         assertThatExceptionOfType(DataIntegrityViolationException.class)
                 .isThrownBy(() -> insertCard(accountId, status, lastFour, fingerprint));

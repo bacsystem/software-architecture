@@ -1,7 +1,6 @@
 package com.example.bankaccount.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.AdditionalAnswers.returnsFirstArg;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
@@ -10,7 +9,6 @@ import static org.mockito.Mockito.verify;
 
 import com.example.bankaccount.domain.Account;
 import com.example.bankaccount.domain.AccountRepository;
-import com.example.bankaccount.domain.Card;
 import com.example.bankaccount.domain.CardNumber;
 import com.example.bankaccount.domain.CardRepository;
 import com.example.bankaccount.domain.Currency;
@@ -33,8 +31,7 @@ class CardServiceTest {
                 .willReturn(Optional.of(
                         new Account(1, TestCustomers.customer("Ana", "Pérez"), Currency.PEN, Instant.now())));
         given(fingerprint.of(any())).willReturn("repeated", "new");
-        given(cards.existsByNumberFingerprint("repeated")).willReturn(true);
-        given(cards.save(any(Card.class))).will(returnsFirstArg());
+        given(cards.insertIfAbsent(any())).willReturn(0, 1);
 
         IssuedCard issued = new CardService(accounts, cards, fingerprint).issue(accountId);
 
