@@ -43,11 +43,22 @@ software-architecture/
   `compose.yaml`, `postman`, `README.md` y `CHANGELOG.md`. Es el primer paso, y su
   `./mvnw verify` tiene que terminar en verde antes de empezar con DDD.
 - El `.gitignore` de la raíz sirve para todas las carpetas.
-- Ningún proyecto usa archivos del otro.
+- El código del proyecto actual se copia y se adapta cuando sirve. Ningún proyecto depende del otro para
+  compilar, probarse o ejecutarse.
 - Cada proyecto tiene su versión y su `CHANGELOG.md`. Los tags existentes (`v0.1.0` a `v0.2.3`)
   son del proyecto por capas; los de DDD llevan prefijo: `ddd-v0.1.0`.
 - El `README.md` de la raíz lista cada arquitectura disponible con su carpeta, su documentación
   y su colección de Postman. No anuncia las que aún no existen.
+
+### Qué se reutiliza del código actual
+
+| Qué se hace | Clases |
+|---|---|
+| Copiar casi igual | `CardNumber`, `DocumentType`, `Currency`, cálculo de la huella, validadores web, `MalformedJsonModule`, generador de Postman |
+| Copiar y adaptar | `Account`, `Card`, `Customer`, `Movement`, servicios, controladores, migraciones y la mayoría de los tests |
+| Transformar en objetos de valor | `Money` (importe y moneda) y `PersonalData` (documento, celular y correo) |
+| Escribir de cero | Eventos, `FundsTransfer`, `DailyLimitPolicy`, consultas entre contextos y tests de límites |
+| No llevar | `LegacyAccountIT` y lo relacionado con cuentas sin cliente |
 
 ## 3. Negocio
 
