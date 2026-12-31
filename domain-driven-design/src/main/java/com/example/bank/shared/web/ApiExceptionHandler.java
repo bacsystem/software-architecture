@@ -13,6 +13,7 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -46,6 +47,17 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler
     ProblemDetail handleLockFailure(PessimisticLockingFailureException e) {
         log.warn("No se obtuvo un bloqueo a tiempo: {}", e.getClass().getSimpleName());
+        return temporarilyUnavailable();
+    }
+
+    /** Sin conexión con la base, o con todas ocupadas: la operación no llegó a empezar. */
+    @ExceptionHandler
+    ProblemDetail handleMissingConnection(CannotCreateTransactionException e) {
+        log.error("No se pudo abrir una transacción", e);
+        return temporarilyUnavailable();
+    }
+
+    private static ProblemDetail temporarilyUnavailable() {
         return problem(HttpStatus.SERVICE_UNAVAILABLE, ApiErrors.TEMPORARILY_UNAVAILABLE,
                 "La operación no se pudo completar ahora; vuelve a intentarlo");
     }

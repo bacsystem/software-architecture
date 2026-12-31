@@ -6,10 +6,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import com.example.bank.accounts.application.AccountService;
 import com.example.bank.support.IntegrationTest;
 import com.example.bank.support.TestAccounts;
+import java.sql.Connection;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -20,7 +22,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @IntegrationTest
-@TestPropertySource(properties = "DB_LOCK_TIMEOUT_MS=200")
+@TestPropertySource(properties = {"DB_LOCK_TIMEOUT_MS=200", "DB_POOL_SIZE=2",
+        "spring.datasource.hikari.connection-timeout=500"})
 class LockTimeoutIT {
 
     @Autowired
@@ -34,6 +37,9 @@ class LockTimeoutIT {
 
     @Autowired
     JdbcTemplate jdbc;
+
+    @Autowired
+    DataSource dataSource;
 
     @Autowired
     TransactionTemplate transaction;
@@ -60,6 +66,19 @@ class LockTimeoutIT {
         }
         assertThat(accountService.get(account).balance().format()).isEqualTo("10.00");
         assertThat(accountService.movements(account, 0, 10).totalItems()).isEqualTo(1);
+        assertThat(withdraw(account).getStatus()).isEqualTo(201);
+    }
+
+    @Test
+    void asksToRetryWhenNoConnectionIsFree() throws Exception {
+        UUID account = accounts.open("PEN", "10.00");
+
+        try (Connection first = dataSource.getConnection(); Connection second = dataSource.getConnection()) {
+            MockHttpServletResponse response = withdraw(account);
+
+            assertThat(response.getStatus()).isEqualTo(503);
+            assertThat(response.getContentAsString()).contains("TEMPORARILY_UNAVAILABLE");
+        }
         assertThat(withdraw(account).getStatus()).isEqualTo(201);
     }
 
