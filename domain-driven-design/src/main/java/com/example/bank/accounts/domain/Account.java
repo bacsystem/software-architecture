@@ -41,8 +41,8 @@ public final class Account extends AggregateRoot {
         if (applicant.suspended()) {
             throw new BusinessRuleException(AccountRule.CUSTOMER_SUSPENDED);
         }
-        return new Account(AccountId.random(), number, applicant.holder(), Money.zero(currency), DailyOutflow.none(currency),
-                Set.of(), null, at);
+        return new Account(AccountId.random(), number, applicant.holder(), Money.zero(currency),
+                DailyOutflow.none(currency), Set.of(), null, at);
     }
 
     /** Reconstruye una cuenta guardada. */

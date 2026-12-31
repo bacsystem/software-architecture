@@ -6,8 +6,8 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Errores que puede devolver una operación, además de {@link #VALIDATION_ERROR}. OpenApiErrors los añade a la
- * documentación. Son textos para que las piezas comunes no conozcan los códigos de cada contexto.
+ * Errores que puede devolver una operación, además de {@link #VALIDATION_ERROR} y {@link #TEMPORARILY_UNAVAILABLE},
+ * que son comunes a todas. OpenApiErrors los añade a la documentación. Son textos para que las piezas comunes no conozcan los códigos de cada contexto.
  */
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)
@@ -21,7 +21,4 @@ public @interface ApiErrors {
 
     /** Códigos de reglas de negocio, que responden 422. */
     String[] rules() default {};
-
-    /** La operación bloquea filas y puede responder 503. */
-    boolean locks() default false;
 }

@@ -25,7 +25,7 @@ class TransferController {
     @ResponseStatus(HttpStatus.CREATED)
     @ApiErrors(notFound = AccountService.ACCOUNT_NOT_FOUND,
             rules = {"SAME_ACCOUNT_TRANSFER", "ACCOUNT_CLOSED", "ACCOUNT_FROZEN", "CURRENCY_MISMATCH",
-                    "INSUFFICIENT_FUNDS", "DAILY_LIMIT_EXCEEDED"}, locks = true)
+                    "INSUFFICIENT_FUNDS", "DAILY_LIMIT_EXCEEDED"})
     TransferResponse transfer(@Valid @RequestBody TransferRequest request) {
         return TransferResponse.from(money.transfer(request.sourceAccountId(), request.targetAccountId(),
                 request.toAmount()));

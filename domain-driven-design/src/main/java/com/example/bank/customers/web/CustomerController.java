@@ -32,7 +32,7 @@ class CustomerController {
     // springdoc no deduce el 201 de ResponseEntity.created; lo toma de @ResponseStatus.
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @ApiErrors(rules = "CUSTOMER_ALREADY_EXISTS", locks = true)
+    @ApiErrors(rules = "CUSTOMER_ALREADY_EXISTS")
     ResponseEntity<CustomerResponse> create(@Valid @RequestBody CreateCustomerRequest request) {
         CustomerResponse customer = CustomerResponse.from(
                 service.register(request.toDocument(), request.toFullName(), request.toContactDetails()));
@@ -48,20 +48,20 @@ class CustomerController {
     }
 
     @PutMapping("/{id}/contact")
-    @ApiErrors(notFound = CustomerService.CUSTOMER_NOT_FOUND, locks = true)
+    @ApiErrors(notFound = CustomerService.CUSTOMER_NOT_FOUND)
     ResponseEntity<CustomerResponse> changeContact(@PathVariable UUID id,
             @Valid @RequestBody ContactRequest request) {
         return uncached(service.changeContact(id, request.toContactDetails()));
     }
 
     @PostMapping("/{id}/suspend")
-    @ApiErrors(notFound = CustomerService.CUSTOMER_NOT_FOUND, locks = true)
+    @ApiErrors(notFound = CustomerService.CUSTOMER_NOT_FOUND)
     ResponseEntity<CustomerResponse> suspend(@PathVariable UUID id) {
         return uncached(service.suspend(id));
     }
 
     @PostMapping("/{id}/reactivate")
-    @ApiErrors(notFound = CustomerService.CUSTOMER_NOT_FOUND, locks = true)
+    @ApiErrors(notFound = CustomerService.CUSTOMER_NOT_FOUND)
     ResponseEntity<CustomerResponse> reactivate(@PathVariable UUID id) {
         return uncached(service.reactivate(id));
     }

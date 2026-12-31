@@ -33,7 +33,7 @@ class AccountController {
     // springdoc no deduce el 201 de ResponseEntity.created; lo toma de @ResponseStatus.
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @ApiErrors(notFound = AccountHolders.CUSTOMER_NOT_FOUND, rules = "CUSTOMER_SUSPENDED", locks = true)
+    @ApiErrors(notFound = AccountHolders.CUSTOMER_NOT_FOUND, rules = "CUSTOMER_SUSPENDED")
     ResponseEntity<AccountResponse> open(@Valid @RequestBody OpenAccountRequest request) {
         AccountResponse account = AccountResponse.from(
                 service.open(request.customerId(), Currency.valueOf(request.currency())));
@@ -49,20 +49,19 @@ class AccountController {
     }
 
     @PostMapping("/{id}/freeze")
-    @ApiErrors(notFound = AccountService.ACCOUNT_NOT_FOUND, rules = "ACCOUNT_CLOSED", locks = true)
+    @ApiErrors(notFound = AccountService.ACCOUNT_NOT_FOUND, rules = "ACCOUNT_CLOSED")
     ResponseEntity<AccountResponse> freeze(@PathVariable UUID id) {
         return uncached(service.freeze(id));
     }
 
     @PostMapping("/{id}/unfreeze")
-    @ApiErrors(notFound = AccountService.ACCOUNT_NOT_FOUND, rules = "ACCOUNT_CLOSED", locks = true)
+    @ApiErrors(notFound = AccountService.ACCOUNT_NOT_FOUND, rules = "ACCOUNT_CLOSED")
     ResponseEntity<AccountResponse> unfreeze(@PathVariable UUID id) {
         return uncached(service.unfreeze(id));
     }
 
     @PostMapping("/{id}/close")
-    @ApiErrors(notFound = AccountService.ACCOUNT_NOT_FOUND, rules = {"ACCOUNT_FROZEN", "ACCOUNT_NOT_EMPTY"},
-            locks = true)
+    @ApiErrors(notFound = AccountService.ACCOUNT_NOT_FOUND, rules = {"ACCOUNT_FROZEN", "ACCOUNT_NOT_EMPTY"})
     ResponseEntity<AccountResponse> close(@PathVariable UUID id) {
         return uncached(service.close(id));
     }

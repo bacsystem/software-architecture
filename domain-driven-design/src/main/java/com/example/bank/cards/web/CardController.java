@@ -30,7 +30,7 @@ class CardController {
     @PostMapping("/accounts/{id}/cards")
     @ResponseStatus(HttpStatus.CREATED)
     @ApiErrors(notFound = CardAccounts.ACCOUNT_NOT_FOUND,
-            rules = {"ACCOUNT_FROZEN", "ACCOUNT_CLOSED", "ACTIVE_CARD_EXISTS"}, locks = true)
+            rules = {"ACCOUNT_FROZEN", "ACCOUNT_CLOSED", "ACTIVE_CARD_EXISTS"})
     ResponseEntity<IssuedCardResponse> issue(@PathVariable UUID id) {
         IssuedCardResponse card = IssuedCardResponse.from(service.issue(id));
         return ResponseEntity.created(URI.create("/api/v1/cards/" + card.id()))
@@ -51,19 +51,19 @@ class CardController {
     }
 
     @PostMapping("/cards/{cardId}/block")
-    @ApiErrors(notFound = CardService.CARD_NOT_FOUND, rules = "CARD_CANCELLED", locks = true)
+    @ApiErrors(notFound = CardService.CARD_NOT_FOUND, rules = "CARD_CANCELLED")
     ResponseEntity<CardResponse> block(@PathVariable UUID cardId) {
         return uncached(CardResponse.from(service.block(cardId)));
     }
 
     @PostMapping("/cards/{cardId}/unblock")
-    @ApiErrors(notFound = CardService.CARD_NOT_FOUND, rules = "CARD_CANCELLED", locks = true)
+    @ApiErrors(notFound = CardService.CARD_NOT_FOUND, rules = "CARD_CANCELLED")
     ResponseEntity<CardResponse> unblock(@PathVariable UUID cardId) {
         return uncached(CardResponse.from(service.unblock(cardId)));
     }
 
     @PostMapping("/cards/{cardId}/cancel")
-    @ApiErrors(notFound = CardService.CARD_NOT_FOUND, locks = true)
+    @ApiErrors(notFound = CardService.CARD_NOT_FOUND)
     ResponseEntity<CardResponse> cancel(@PathVariable UUID cardId) {
         return uncached(CardResponse.from(service.cancel(cardId)));
     }

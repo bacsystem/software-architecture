@@ -31,7 +31,7 @@ class MovementController {
 
     @PostMapping("/deposits")
     @ResponseStatus(HttpStatus.CREATED)
-    @ApiErrors(notFound = AccountService.ACCOUNT_NOT_FOUND, rules = "ACCOUNT_CLOSED", locks = true)
+    @ApiErrors(notFound = AccountService.ACCOUNT_NOT_FOUND, rules = "ACCOUNT_CLOSED")
     MovementResponse deposit(@PathVariable UUID id, @Valid @RequestBody AmountRequest request) {
         return MovementResponse.from(money.deposit(id, request.toAmount()));
     }
@@ -39,7 +39,7 @@ class MovementController {
     @PostMapping("/withdrawals")
     @ResponseStatus(HttpStatus.CREATED)
     @ApiErrors(notFound = AccountService.ACCOUNT_NOT_FOUND,
-            rules = {"ACCOUNT_CLOSED", "ACCOUNT_FROZEN", "INSUFFICIENT_FUNDS", "DAILY_LIMIT_EXCEEDED"}, locks = true)
+            rules = {"ACCOUNT_CLOSED", "ACCOUNT_FROZEN", "INSUFFICIENT_FUNDS", "DAILY_LIMIT_EXCEEDED"})
     MovementResponse withdraw(@PathVariable UUID id, @Valid @RequestBody AmountRequest request) {
         return MovementResponse.from(money.withdraw(id, request.toAmount()));
     }

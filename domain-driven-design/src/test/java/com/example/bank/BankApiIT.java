@@ -238,27 +238,27 @@ class BankApiIT {
 
     // La tabla es la API completa: una operación nueva sin documentar haría fallar documentsNoOtherOperation.
     private static final String OPERATIONS = """
-            post | /customers                  | 201 | -                  | CUSTOMER_ALREADY_EXISTS | 503
-            get  | /customers/{id}             | 200 | CUSTOMER_NOT_FOUND | - | -
-            put  | /customers/{id}/contact     | 200 | CUSTOMER_NOT_FOUND | - | 503
-            post | /customers/{id}/suspend     | 200 | CUSTOMER_NOT_FOUND | - | 503
-            post | /customers/{id}/reactivate  | 200 | CUSTOMER_NOT_FOUND | - | 503
-            get  | /customers/{id}/accounts    | 200 | CUSTOMER_NOT_FOUND | - | -
-            post | /accounts                   | 201 | CUSTOMER_NOT_FOUND | CUSTOMER_SUSPENDED | 503
-            get  | /accounts/{id}              | 200 | ACCOUNT_NOT_FOUND  | - | -
-            post | /accounts/{id}/freeze       | 200 | ACCOUNT_NOT_FOUND  | ACCOUNT_CLOSED | 503
-            post | /accounts/{id}/unfreeze     | 200 | ACCOUNT_NOT_FOUND  | ACCOUNT_CLOSED | 503
-            post | /accounts/{id}/close        | 200 | ACCOUNT_NOT_FOUND  | ACCOUNT_FROZEN ACCOUNT_NOT_EMPTY | 503
-            post | /accounts/{id}/deposits     | 201 | ACCOUNT_NOT_FOUND  | ACCOUNT_CLOSED | 503
-            post | /accounts/{id}/withdrawals  | 201 | ACCOUNT_NOT_FOUND  | ACCOUNT_CLOSED ACCOUNT_FROZEN INSUFFICIENT_FUNDS DAILY_LIMIT_EXCEEDED | 503
-            get  | /accounts/{id}/movements    | 200 | ACCOUNT_NOT_FOUND  | - | -
-            post | /transfers                  | 201 | ACCOUNT_NOT_FOUND  | SAME_ACCOUNT_TRANSFER ACCOUNT_CLOSED ACCOUNT_FROZEN CURRENCY_MISMATCH INSUFFICIENT_FUNDS DAILY_LIMIT_EXCEEDED | 503
-            post | /accounts/{id}/cards        | 201 | ACCOUNT_NOT_FOUND  | ACCOUNT_FROZEN ACCOUNT_CLOSED ACTIVE_CARD_EXISTS | 503
-            get  | /accounts/{id}/cards        | 200 | ACCOUNT_NOT_FOUND  | - | -
-            get  | /cards/{cardId}             | 200 | CARD_NOT_FOUND     | - | -
-            post | /cards/{cardId}/block       | 200 | CARD_NOT_FOUND     | CARD_CANCELLED | 503
-            post | /cards/{cardId}/unblock     | 200 | CARD_NOT_FOUND     | CARD_CANCELLED | 503
-            post | /cards/{cardId}/cancel      | 200 | CARD_NOT_FOUND     | - | 503
+            post | /customers                  | 201 | -                  | CUSTOMER_ALREADY_EXISTS
+            get  | /customers/{id}             | 200 | CUSTOMER_NOT_FOUND | -
+            put  | /customers/{id}/contact     | 200 | CUSTOMER_NOT_FOUND | -
+            post | /customers/{id}/suspend     | 200 | CUSTOMER_NOT_FOUND | -
+            post | /customers/{id}/reactivate  | 200 | CUSTOMER_NOT_FOUND | -
+            get  | /customers/{id}/accounts    | 200 | CUSTOMER_NOT_FOUND | -
+            post | /accounts                   | 201 | CUSTOMER_NOT_FOUND | CUSTOMER_SUSPENDED
+            get  | /accounts/{id}              | 200 | ACCOUNT_NOT_FOUND  | -
+            post | /accounts/{id}/freeze       | 200 | ACCOUNT_NOT_FOUND  | ACCOUNT_CLOSED
+            post | /accounts/{id}/unfreeze     | 200 | ACCOUNT_NOT_FOUND  | ACCOUNT_CLOSED
+            post | /accounts/{id}/close        | 200 | ACCOUNT_NOT_FOUND  | ACCOUNT_FROZEN ACCOUNT_NOT_EMPTY
+            post | /accounts/{id}/deposits     | 201 | ACCOUNT_NOT_FOUND  | ACCOUNT_CLOSED
+            post | /accounts/{id}/withdrawals  | 201 | ACCOUNT_NOT_FOUND  | ACCOUNT_CLOSED ACCOUNT_FROZEN INSUFFICIENT_FUNDS DAILY_LIMIT_EXCEEDED
+            get  | /accounts/{id}/movements    | 200 | ACCOUNT_NOT_FOUND  | -
+            post | /transfers                  | 201 | ACCOUNT_NOT_FOUND  | SAME_ACCOUNT_TRANSFER ACCOUNT_CLOSED ACCOUNT_FROZEN CURRENCY_MISMATCH INSUFFICIENT_FUNDS DAILY_LIMIT_EXCEEDED
+            post | /accounts/{id}/cards        | 201 | ACCOUNT_NOT_FOUND  | ACCOUNT_FROZEN ACCOUNT_CLOSED ACTIVE_CARD_EXISTS
+            get  | /accounts/{id}/cards        | 200 | ACCOUNT_NOT_FOUND  | -
+            get  | /cards/{cardId}             | 200 | CARD_NOT_FOUND     | -
+            post | /cards/{cardId}/block       | 200 | CARD_NOT_FOUND     | CARD_CANCELLED
+            post | /cards/{cardId}/unblock     | 200 | CARD_NOT_FOUND     | CARD_CANCELLED
+            post | /cards/{cardId}/cancel      | 200 | CARD_NOT_FOUND     | -
             """;
 
     @Test
@@ -274,12 +274,12 @@ class BankApiIT {
     @ParameterizedTest
     @CsvSource(delimiter = '|', nullValues = "-", textBlock = OPERATIONS)
     void documentsTheResponsesOfEachOperation(String method, String path, String success, String notFound,
-            String rules, String unavailable) throws Exception {
+            String rules) throws Exception {
         Map<String, String> errors = new HashMap<>();
         errors.put("400", "VALIDATION_ERROR");
         errors.put("404", notFound);
         errors.put("422", rules);
-        errors.put("503", unavailable == null ? null : "TEMPORARILY_UNAVAILABLE");
+        errors.put("503", "TEMPORARILY_UNAVAILABLE");
         errors.values().removeIf(Objects::isNull);
         String docs = call(get("/v3/api-docs"), 200);
         Map<String, Object> responses = JsonPath.read(docs, "$.paths['/api/v1" + path + "']." + method + ".responses");

@@ -31,9 +31,7 @@ class OpenApiErrors implements OperationCustomizer, OpenApiCustomizer {
             document(operation, HttpStatus.BAD_REQUEST, ApiErrors.VALIDATION_ERROR);
             document(operation, HttpStatus.NOT_FOUND, errors.notFound());
             document(operation, HttpStatus.UNPROCESSABLE_CONTENT, errors.rules());
-            if (errors.locks()) {
-                document(operation, HttpStatus.SERVICE_UNAVAILABLE, ApiErrors.TEMPORARILY_UNAVAILABLE);
-            }
+            document(operation, HttpStatus.SERVICE_UNAVAILABLE, ApiErrors.TEMPORARILY_UNAVAILABLE);
         }
         return operation;
     }
