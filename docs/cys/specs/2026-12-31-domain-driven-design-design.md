@@ -144,6 +144,35 @@ Documentación en español y código en inglés. Una palabra tiene un solo signi
 Las transferencias son parte de Cuentas: separarlas partiría la protección del saldo.
 No hay subdominio genérico; la autenticación lo sería, y queda fuera.
 
+### Diagrama de contextos acotados
+
+Cada recuadro es un límite, con su lenguaje y sus datos. La misma persona tiene un modelo distinto en cada uno.
+
+```mermaid
+flowchart TB
+    subgraph CL["Contexto Clientes · subdominio de soporte"]
+        direction TB
+        CL1["<b>Cliente</b><br/>documento, nombre, contacto, estado"]
+        CL2["Registrar · Cambiar contacto<br/>Suspender · Reactivar"]
+        CL3[("esquema customers")]
+        CL1 ~~~ CL2 ~~~ CL3
+    end
+    subgraph CU["Contexto Cuentas · subdominio principal"]
+        direction TB
+        CU1["<b>Titular</b>: id y nombre<br/><b>Cuenta</b>: saldo, motivos, salida del día<br/><b>Movimiento</b>"]
+        CU2["Abrir · Depositar · Retirar · Transferir<br/>Congelar · Descongelar · Cerrar"]
+        CU3[("esquema accounts")]
+        CU1 ~~~ CU2 ~~~ CU3
+    end
+    subgraph TA["Contexto Tarjetas · subdominio de soporte"]
+        direction TB
+        TA1["<b>Nombre en la tarjeta</b>: solo texto<br/><b>Tarjeta</b>: huella, vencimiento, motivos"]
+        TA2["Emitir · Bloquear<br/>Desbloquear · Cancelar"]
+        TA3[("esquema cards")]
+        TA1 ~~~ TA2 ~~~ TA3
+    end
+```
+
 ### Qué es un mapa de contextos
 
 Un contexto acotado define dónde vale un modelo. El **mapa de contextos** (*context map*) muestra todos los
@@ -193,11 +222,11 @@ mañana Clientes separa los apellidos en dos campos, solo cambia esa traducción
 
 ```mermaid
 flowchart LR
-    CL["Clientes<br/>(soporte)"]
-    CU["Cuentas<br/>(principal)"]
-    TA["Tarjetas<br/>(soporte)"]
-    CL -->|"CustomerSuspended, CustomerReactivated, CustomerDirectory"| CU
-    CU -->|"AccountFrozen, AccountUnfrozen, AccountClosed, AccountDirectory"| TA
+    CL["<b>Clientes</b><br/>soporte<br/><br/>Upstream<br/>Lenguaje publicado"]
+    CU["<b>Cuentas</b><br/>principal<br/><br/>Downstream de Clientes: capa anticorrupción<br/>Upstream de Tarjetas: lenguaje publicado"]
+    TA["<b>Tarjetas</b><br/>soporte<br/><br/>Downstream<br/>Capa anticorrupción"]
+    CL -->|"Cliente-proveedor<br/>CustomerSuspended<br/>CustomerReactivated<br/>CustomerDirectory"| CU
+    CU -->|"Cliente-proveedor<br/>AccountFrozen<br/>AccountUnfrozen<br/>AccountClosed<br/>AccountDirectory"| TA
 ```
 
 La flecha va del proveedor (*upstream*) al consumidor (*downstream*). En el código, la dependencia va al
