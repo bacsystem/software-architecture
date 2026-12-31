@@ -3,6 +3,7 @@ package com.example.bankaccount;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -10,13 +11,23 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.example.bankaccount.support.IntegrationTest;
 import com.example.bankaccount.support.TestCustomers;
 import com.jayway.jsonpath.JsonPath;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.logging.LogLevel;
+import org.springframework.boot.logging.LoggingSystem;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 @IntegrationTest
+@ExtendWith(OutputCaptureExtension.class)
 class CardApiIT {
 
     @Autowired
@@ -68,6 +79,53 @@ class CardApiIT {
         assertThat(laterResponses)
                 .contains("**** **** **** " + number.substring(12))
                 .doesNotContain(number, "cardNumber");
+    }
+
+    /** También con los niveles de log que muestran las respuestas y los parámetros de SQL. */
+    @Test
+    void neverLogsTheFullNumber(CapturedOutput output) throws Exception {
+        String account = openAccount();
+        LoggingSystem logging = LoggingSystem.get(getClass().getClassLoader());
+        Map<String, LogLevel> levels = Map.of("com.example.bankaccount", LogLevel.TRACE,
+                "org.springframework.web", LogLevel.DEBUG, "org.hibernate.SQL", LogLevel.DEBUG,
+                "org.hibernate.orm.jdbc.bind", LogLevel.TRACE);
+        levels.forEach(logging::setLogLevel);
+        String number;
+        try {
+            String issued = body(issue(account).andExpect(status().isCreated()));
+            number = JsonPath.read(issued, "$.cardNumber");
+            String card = JsonPath.read(issued, "$.id");
+            expectRule(issue(account), "ACTIVE_CARD_EXISTS");
+            expectChange(card, "cancel", "CANCELLED");
+            expectRule(change(card, "block"), "CARD_CANCELLED");
+        } finally {
+            levels.keySet().forEach(logger -> logging.setLogLevel(logger, null));
+        }
+
+        // Lo primero demuestra que la emisión sí llegó al log.
+        assertThat(output).contains("IssuedCardResponse[", "insert into card", number.substring(12))
+                .doesNotContain(number, number.substring(0, 12));
+    }
+
+    @Test
+    void rejectsUnknownAndMalformedIds() throws Exception {
+        for (String card : List.of("/api/v1/cards/{id}", "/api/v1/cards/{id}/block", "/api/v1/cards/{id}/unblock",
+                "/api/v1/cards/{id}/cancel")) {
+            expectIdErrors(card.endsWith("}") ? HttpMethod.GET : HttpMethod.POST, card, "CARD_NOT_FOUND", "cardId");
+        }
+        expectIdErrors(HttpMethod.GET, "/api/v1/accounts/{id}/cards", "ACCOUNT_NOT_FOUND", "id");
+        expectIdErrors(HttpMethod.POST, "/api/v1/accounts/{id}/cards", "ACCOUNT_NOT_FOUND", "id");
+    }
+
+    private void expectIdErrors(HttpMethod method, String path, String notFound, String parameter) throws Exception {
+        mvc.perform(request(method, path, UUID.randomUUID()))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.code").value(notFound));
+        mvc.perform(request(method, path, "abc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.errors[0].field").value(parameter));
     }
 
     private String openAccount() throws Exception {

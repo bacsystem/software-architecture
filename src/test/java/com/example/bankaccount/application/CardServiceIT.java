@@ -4,11 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.awaitility.Awaitility.await;
 
+import com.example.bankaccount.domain.Account;
 import com.example.bankaccount.domain.AccountNotFoundException;
 import com.example.bankaccount.domain.BusinessRuleException;
 import com.example.bankaccount.domain.BusinessRuleException.Rule;
 import com.example.bankaccount.domain.Card;
 import com.example.bankaccount.domain.CardNotFoundException;
+import com.example.bankaccount.domain.CardNumber;
+import com.example.bankaccount.domain.CardRepository;
 import com.example.bankaccount.domain.CardStatus;
 import com.example.bankaccount.domain.Currency;
 import com.example.bankaccount.domain.CustomerRepository;
@@ -44,6 +47,9 @@ class CardServiceIT {
     CustomerRepository customers;
 
     @Autowired
+    CardRepository cards;
+
+    @Autowired
     JdbcTemplate jdbc;
 
     @Autowired
@@ -72,6 +78,16 @@ class CardServiceIT {
                 issued.card().getId());
 
         assertThat(row).contains(issued.number().lastFour()).doesNotContain(issued.number().value());
+    }
+
+    @Test
+    void changingTheKeyStopsDetectingEarlierNumbers() {
+        CardNumber number = new CardNumber("9999991234567893");
+        Account account = accounts.get(account());
+        cards.save(new Card(account, number, new CardFingerprint("old-key").of(number), account.getCreatedAt()));
+
+        assertThat(cards.existsByNumberFingerprint(new CardFingerprint("old-key").of(number))).isTrue();
+        assertThat(cards.existsByNumberFingerprint(new CardFingerprint("new-key").of(number))).isFalse();
     }
 
     @Test

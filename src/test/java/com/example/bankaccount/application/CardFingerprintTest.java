@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 import com.example.bankaccount.domain.CardNumber;
+import java.lang.reflect.Field;
 import java.util.stream.IntStream;
+import javax.crypto.Mac;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -42,6 +44,13 @@ class CardFingerprintTest {
 
         assertThat(IntStream.range(0, 20_000).parallel().mapToObj(i -> fingerprint.of(NUMBER)).distinct())
                 .containsExactly(TEST_KEY_FINGERPRINT);
+    }
+
+    // El test anterior necesita varios núcleos para detectar un Mac compartido; este no.
+    @Test
+    void doesNotKeepAMacBetweenCalls() {
+        assertThat(CardFingerprint.class.getDeclaredFields()).extracting(Field::getType)
+                .isNotEmpty().doesNotContain(Mac.class);
     }
 
     @ParameterizedTest
