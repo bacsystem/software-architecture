@@ -29,5 +29,9 @@ accounts:
     PEN: ${DAILY_LIMIT_PEN:5000.00}
     USD: ${DAILY_LIMIT_USD:1500.00}
 
+cards:
+  # Valor por defecto solo para la demo: en cualquier otro entorno, define CARD_FINGERPRINT_KEY.
+  fingerprint-key: ${CARD_FINGERPRINT_KEY:demo-only-fingerprint-key}
+
 server:
   port: ${SERVER_PORT:8081}
