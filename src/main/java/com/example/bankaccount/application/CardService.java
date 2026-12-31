@@ -11,8 +11,6 @@ import com.example.bankaccount.domain.CardNumber;
 import com.example.bankaccount.domain.CardRepository;
 import com.example.bankaccount.domain.CardStatus;
 import java.security.SecureRandom;
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -49,9 +47,7 @@ public class CardService {
             numberFingerprint = fingerprint.of(number);
         } while (cards.existsByNumberFingerprint(numberFingerprint));
 
-        // PostgreSQL guarda microsegundos: sin truncar, la respuesta no coincidiría con lo guardado.
-        Instant now = Instant.now().truncatedTo(ChronoUnit.MICROS);
-        return new IssuedCard(cards.save(new Card(account, number, numberFingerprint, now)), number);
+        return new IssuedCard(cards.save(new Card(account, number, numberFingerprint, DatabaseTime.now())), number);
     }
 
     @Transactional(readOnly = true)
@@ -64,7 +60,7 @@ public class CardService {
         if (!accounts.existsById(accountId)) {
             throw new AccountNotFoundException(accountId);
         }
-        return cards.findByAccountIdOrderByCreatedAtDesc(accountId);
+        return cards.findByAccountIdOrderByCreatedAtDescIdDesc(accountId);
     }
 
     @Transactional

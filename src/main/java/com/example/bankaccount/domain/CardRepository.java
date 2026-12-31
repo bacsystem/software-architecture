@@ -19,5 +19,5 @@ public interface CardRepository extends JpaRepository<Card, UUID> {
 
     boolean existsByNumberFingerprint(String numberFingerprint);
 
-    List<Card> findByAccountIdOrderByCreatedAtDesc(UUID accountId);
+    List<Card> findByAccountIdOrderByCreatedAtDescIdDesc(UUID accountId);
 }
