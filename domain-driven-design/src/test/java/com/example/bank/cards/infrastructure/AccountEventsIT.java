@@ -77,6 +77,19 @@ class AccountEventsIT {
     }
 
     @Test
+    void reactivatingTheCustomerKeepsTheBlockOfTheHolder() {
+        UUID customer = customers.register();
+        UUID card = issue(accounts.openFor(customer, "PEN", "0"));
+        cards.block(card);
+
+        customerService.suspend(customer);
+        assertThat(reasons(card)).containsExactlyInAnyOrder("CARDHOLDER_REQUEST", "ACCOUNT_FROZEN");
+        customerService.reactivate(customer);
+
+        assertThat(reasons(card)).containsExactly("CARDHOLDER_REQUEST");
+    }
+
+    @Test
     void aCardCancelledDuringTheSuspensionStaysCancelled() {
         UUID customer = customers.register();
         UUID card = issue(accounts.openFor(customer, "PEN", "0"));

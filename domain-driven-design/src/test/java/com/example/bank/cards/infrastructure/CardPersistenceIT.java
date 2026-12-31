@@ -12,6 +12,7 @@ import com.example.bank.cards.domain.CardRepository;
 import com.example.bank.cards.domain.CardStatus;
 import com.example.bank.cards.domain.CardholderName;
 import com.example.bank.cards.domain.ExpirationDate;
+import com.example.bank.cards.domain.LinkedAccount;
 import com.example.bank.support.IntegrationTest;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -82,8 +83,7 @@ class CardPersistenceIT {
     @Test
     void doesNotAddACardWhoseFingerprintExists() {
         Card card = card(account, NOW);
-        Card repeated = Card.issue(UUID.randomUUID(), new CardholderName("Luis Soto"), NUMBER, card.fingerprint(),
-                NOW);
+        Card repeated = Card.issue(linked(UUID.randomUUID(), "Luis Soto"), NUMBER, card.fingerprint(), NOW);
 
         assertThat(transaction.<Boolean>execute(tx -> cards.add(card))).isTrue();
         assertThat(transaction.<Boolean>execute(tx -> cards.add(repeated))).isFalse();
@@ -217,7 +217,11 @@ class CardPersistenceIT {
     }
 
     private static Card card(UUID account, Instant createdAt) {
-        return Card.issue(account, new CardholderName("Ana Pérez"), NUMBER, fingerprint(), createdAt);
+        return Card.issue(linked(account, "Ana Pérez"), NUMBER, fingerprint(), createdAt);
+    }
+
+    private static LinkedAccount linked(UUID account, String holderName) {
+        return new LinkedAccount(account, new CardholderName(holderName), LinkedAccount.Status.ACTIVE);
     }
 
     private static CardFingerprint fingerprint() {

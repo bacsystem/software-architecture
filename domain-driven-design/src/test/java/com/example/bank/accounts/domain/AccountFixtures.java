@@ -27,7 +27,7 @@ final class AccountFixtures {
     }
 
     static Account empty(Currency currency) {
-        return Account.open(AccountNumber.of(42), ANA, currency, NOON);
+        return Account.open(AccountNumber.of(42), new Applicant(ANA, false), currency, NOON);
     }
 
     static Account funded(Currency currency, String balance) {

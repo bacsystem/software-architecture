@@ -33,9 +33,9 @@ public final class Card extends AggregateRoot {
         this.createdAt = createdAt;
     }
 
-    public static Card issue(UUID accountId, CardholderName holderName, CardNumber number,
-            CardFingerprint fingerprint, Instant at) {
-        return new Card(CardId.random(), accountId, holderName, number.lastFour(), fingerprint,
+    public static Card issue(LinkedAccount account, CardNumber number, CardFingerprint fingerprint, Instant at) {
+        account.requireActive();
+        return new Card(CardId.random(), account.id(), account.holderName(), number.lastFour(), fingerprint,
                 ExpirationDate.forCardIssuedAt(at), Set.of(), null, at);
     }
 

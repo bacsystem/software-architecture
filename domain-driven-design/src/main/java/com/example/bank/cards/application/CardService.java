@@ -6,7 +6,7 @@ import com.example.bank.cards.domain.CardId;
 import com.example.bank.cards.domain.CardNumber;
 import com.example.bank.cards.domain.CardRepository;
 import com.example.bank.cards.domain.CardRule;
-import com.example.bank.cards.domain.CardholderName;
+import com.example.bank.cards.domain.LinkedAccount;
 import com.example.bank.shared.BusinessRuleException;
 import com.example.bank.shared.NotFoundException;
 import com.example.bank.shared.spring.SystemTime;
@@ -39,7 +39,8 @@ public class CardService {
 
     @Transactional
     public IssuedCard issue(UUID accountId) {
-        CardholderName holderName = accounts.requireAbleToHaveCards(accountId);
+        LinkedAccount account = accounts.lock(accountId);
+        account.requireActive();
         if (cards.hasOpenCard(accountId)) {
             throw new BusinessRuleException(CardRule.ACTIVE_CARD_EXISTS);
         }
@@ -48,7 +49,7 @@ public class CardService {
         Card card;
         do {
             number = CardNumber.random(random);
-            card = Card.issue(accountId, holderName, number, fingerprinter.of(number), now);
+            card = Card.issue(account, number, fingerprinter.of(number), now);
         } while (!cards.add(card));
         return new IssuedCard(card, number);
     }

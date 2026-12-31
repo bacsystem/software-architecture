@@ -7,6 +7,7 @@ import com.example.bank.accounts.domain.Account;
 import com.example.bank.accounts.domain.AccountHolder;
 import com.example.bank.accounts.domain.AccountNumber;
 import com.example.bank.accounts.domain.AccountRule;
+import com.example.bank.accounts.domain.Applicant;
 import com.example.bank.accounts.domain.Currency;
 import com.example.bank.accounts.domain.DailyLimitPolicy;
 import com.example.bank.accounts.domain.Money;
@@ -31,8 +32,8 @@ class DailyLimitConfigurationTest {
     void appliesTheConfiguredLimit() {
         application.withPropertyValues("accounts.daily-limit.PEN=100.00").run(context -> {
             DailyLimitPolicy limits = context.getBean(DailyLimitPolicy.class);
-            Account account = Account.open(AccountNumber.of(1), new AccountHolder(UUID.randomUUID(), "Ana Pérez"),
-                    Currency.PEN, NOON);
+            Account account = Account.open(AccountNumber.of(1),
+                    new Applicant(new AccountHolder(UUID.randomUUID(), "Ana Pérez"), false), Currency.PEN, NOON);
             account.deposit(pen("200.00"), NOON);
 
             account.withdraw(pen("100.00"), limits, NOON);

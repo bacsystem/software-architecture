@@ -37,8 +37,11 @@ public final class Account extends AggregateRoot {
         this.createdAt = createdAt;
     }
 
-    public static Account open(AccountNumber number, AccountHolder holder, Currency currency, Instant at) {
-        return new Account(AccountId.random(), number, holder, Money.zero(currency), DailyOutflow.none(currency),
+    public static Account open(AccountNumber number, Applicant applicant, Currency currency, Instant at) {
+        if (applicant.suspended()) {
+            throw new BusinessRuleException(AccountRule.CUSTOMER_SUSPENDED);
+        }
+        return new Account(AccountId.random(), number, applicant.holder(), Money.zero(currency), DailyOutflow.none(currency),
                 Set.of(), null, at);
     }
 

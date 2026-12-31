@@ -30,6 +30,16 @@ class CardTest {
         assertThat(card.fingerprint().value()).isEqualTo("fingerprint");
     }
 
+    @ParameterizedTest
+    @CsvSource({"FROZEN, ACCOUNT_FROZEN", "CLOSED, ACCOUNT_CLOSED"})
+    void isOnlyIssuedForActiveAccounts(LinkedAccount.Status status, CardRule rule) {
+        LinkedAccount account = account(status);
+
+        assertThatExceptionOfType(BusinessRuleException.class)
+                .isThrownBy(() -> Card.issue(account, NUMBER, new CardFingerprint("fingerprint"), NOW))
+                .satisfies(e -> assertThat(e.rule()).isEqualTo(rule));
+    }
+
     // La segunda fila es 31 de enero en Lima, pero ya 1 de febrero en UTC.
     @ParameterizedTest
     @CsvSource({
@@ -106,8 +116,11 @@ class CardTest {
     }
 
     private static Card issuedAt(Instant at) {
-        return Card.issue(UUID.randomUUID(), new CardholderName("Ana Pérez"), NUMBER,
-                new CardFingerprint("fingerprint"), at);
+        return Card.issue(account(LinkedAccount.Status.ACTIVE), NUMBER, new CardFingerprint("fingerprint"), at);
+    }
+
+    private static LinkedAccount account(LinkedAccount.Status status) {
+        return new LinkedAccount(UUID.randomUUID(), new CardholderName("Ana Pérez"), status);
     }
 
     private static Card blocked(BlockReason... reasons) {

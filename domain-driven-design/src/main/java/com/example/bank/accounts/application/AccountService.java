@@ -1,9 +1,9 @@
 package com.example.bank.accounts.application;
 
 import com.example.bank.accounts.domain.Account;
-import com.example.bank.accounts.domain.AccountHolder;
 import com.example.bank.accounts.domain.AccountId;
 import com.example.bank.accounts.domain.AccountRepository;
+import com.example.bank.accounts.domain.Applicant;
 import com.example.bank.accounts.domain.Currency;
 import com.example.bank.accounts.domain.FreezeReason;
 import com.example.bank.accounts.domain.MovementRepository;
@@ -40,8 +40,8 @@ public class AccountService {
 
     @Transactional
     public Account open(UUID customerId, Currency currency) {
-        AccountHolder holder = holders.requireAbleToOpen(customerId);
-        Account account = Account.open(accounts.nextNumber(), holder, currency, time.now());
+        Applicant applicant = holders.lockApplicant(customerId);
+        Account account = Account.open(accounts.nextNumber(), applicant, currency, time.now());
         accounts.add(account);
         return account;
     }

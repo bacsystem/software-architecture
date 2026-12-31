@@ -122,7 +122,7 @@ que publica Cuentas.
 | Cuentas → Tarjetas | [`AccountFrozen`](../src/main/java/com/example/bank/accounts/AccountFrozen.java), [`AccountUnfrozen`](../src/main/java/com/example/bank/accounts/AccountUnfrozen.java), [`AccountClosed`](../src/main/java/com/example/bank/accounts/AccountClosed.java), [`AccountDirectory`](../src/main/java/com/example/bank/accounts/AccountDirectory.java) | [`AccountEventsListener`](../src/main/java/com/example/bank/cards/infrastructure/AccountEventsListener.java), [`AccountsTranslator`](../src/main/java/com/example/bank/cards/infrastructure/AccountsTranslator.java) |
 
 **Ejemplo.** Clientes conoce documento, celular y correo. Cuentas solo necesita saber a nombre de quién está el dinero. Clientes publica un
-[`CustomerSummary`](../src/main/java/com/example/bank/customers/CustomerSummary.java), y Cuentas lo convierte en un [`AccountHolder`](../src/main/java/com/example/bank/accounts/domain/AccountHolder.java). Si mañana Clientes separa los apellidos en dos campos, las reglas del dinero no
+[`CustomerSummary`](../src/main/java/com/example/bank/customers/CustomerSummary.java), y Cuentas lo convierte en un [`Applicant`](../src/main/java/com/example/bank/accounts/domain/Applicant.java), con el [`AccountHolder`](../src/main/java/com/example/bank/accounts/domain/AccountHolder.java) dentro. Si mañana Clientes separa los apellidos en dos campos, las reglas del dinero no
 cambian.
 
 ## Cuándo se usa un evento y cuándo una consulta
@@ -144,5 +144,10 @@ Cuentas no sabe que Tarjetas existe. Y cuando la API responde "congelada", la ta
 
 ## Quién vigila el mapa
 
-[`ArchitectureTest#contextsRespectTheContextMap`](../src/test/java/com/example/bank/ArchitectureTest.java) falla si un contexto usa algo que no está en el mapa, y [`SchemaBoundariesIT`](../src/test/java/com/example/bank/SchemaBoundariesIT.java) comprueba que las
-tablas tampoco se mezclen.
+| Test | Falla si… |
+|---|---|
+| [`ArchitectureTest#contextsRespectTheContextMap`](../src/test/java/com/example/bank/ArchitectureTest.java) | un contexto depende de otro que no está en el mapa, o de sus clases internas |
+| [`ArchitectureTest#onlyTheAnticorruptionLayerKnowsOtherContexts`](../src/test/java/com/example/bank/ArchitectureTest.java) | alguien se salta la capa anticorrupción |
+| [`ArchitectureTest#queriesOnlyNameTheirOwnTables`](../src/test/java/com/example/bank/ArchitectureTest.java) | una consulta nombra la tabla o la entidad de otro contexto |
+| [`SchemaBoundariesIT#eachContextOnlyMapsItsOwnTables`](../src/test/java/com/example/bank/SchemaBoundariesIT.java) | una entidad usa el esquema de otro contexto |
+| [`SchemaBoundariesIT#noForeignKeyCrossesContexts`](../src/test/java/com/example/bank/SchemaBoundariesIT.java) | una clave foránea une dos esquemas |

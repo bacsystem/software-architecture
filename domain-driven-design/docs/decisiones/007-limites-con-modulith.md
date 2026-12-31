@@ -14,7 +14,7 @@ Un límite que solo está en un dibujo se rompe el primer día con prisa. Java n
 
 Un paquete por contexto y Spring Modulith. Cada `package-info.java` declara de quién puede depender, y
 [`ArchitectureTest#contextsRespectTheContextMap`](../../src/test/java/com/example/bank/ArchitectureTest.java) lo comprueba. Solo es público el paquete raíz de cada contexto. ArchUnit, que viene con él, vigila las
-capas.
+capas y que solo la capa anticorrupción use lo que publica otro contexto.
 
 De Modulith se usan solo las anotaciones y el test, no su sistema de eventos: [decisión 5](005-eventos-sincronos.md).
 

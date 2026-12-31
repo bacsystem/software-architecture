@@ -3,16 +3,15 @@ package com.example.bank.cards.infrastructure;
 import com.example.bank.accounts.AccountDirectory;
 import com.example.bank.accounts.AccountSummary;
 import com.example.bank.cards.application.CardAccounts;
-import com.example.bank.cards.domain.CardRule;
 import com.example.bank.cards.domain.CardholderName;
-import com.example.bank.shared.BusinessRuleException;
+import com.example.bank.cards.domain.LinkedAccount;
 import com.example.bank.shared.NotFoundException;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 
 /**
- * Capa anticorrupción frente a Cuentas: traduce una cuenta a lo que importa de ella para una tarjeta. Si Cuentas
- * cambia su lenguaje publicado, solo cambian esta clase y {@link AccountEventsListener}.
+ * Capa anticorrupción frente a Cuentas: traduce una cuenta a lo que importa de ella para una tarjeta, sin decidir
+ * si puede tenerla. Si Cuentas cambia su lenguaje publicado, solo cambian esta clase y {@link AccountEventsListener}.
  */
 @Component
 class AccountsTranslator implements CardAccounts {
@@ -24,13 +23,14 @@ class AccountsTranslator implements CardAccounts {
     }
 
     @Override
-    public CardholderName requireAbleToHaveCards(UUID accountId) {
+    public LinkedAccount lock(UUID accountId) {
         AccountSummary account = accounts.findLocked(accountId).orElseThrow(() -> notFound(accountId));
-        return switch (account.standing()) {
-            case ACTIVE -> new CardholderName(account.holderName());
-            case FROZEN -> throw new BusinessRuleException(CardRule.ACCOUNT_FROZEN);
-            case CLOSED -> throw new BusinessRuleException(CardRule.ACCOUNT_CLOSED);
+        LinkedAccount.Status status = switch (account.standing()) {
+            case ACTIVE -> LinkedAccount.Status.ACTIVE;
+            case FROZEN -> LinkedAccount.Status.FROZEN;
+            case CLOSED -> LinkedAccount.Status.CLOSED;
         };
+        return new LinkedAccount(account.id(), new CardholderName(account.holderName()), status);
     }
 
     @Override

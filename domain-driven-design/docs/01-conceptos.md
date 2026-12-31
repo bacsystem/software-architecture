@@ -119,9 +119,11 @@ la traducción.
 
 **Cómo se representa.** En el mapa, como una etiqueta en el lado del consumidor.
 
-**En el código.** En dos clases por contexto consumidor. [`CustomersTranslator`](../src/main/java/com/example/bank/accounts/infrastructure/CustomersTranslator.java) convierte un [`CustomerSummary`](../src/main/java/com/example/bank/customers/CustomerSummary.java) en un [`AccountHolder`](../src/main/java/com/example/bank/accounts/domain/AccountHolder.java), y
+**En el código.** En dos clases por contexto consumidor. [`CustomersTranslator`](../src/main/java/com/example/bank/accounts/infrastructure/CustomersTranslator.java) convierte un [`CustomerSummary`](../src/main/java/com/example/bank/customers/CustomerSummary.java) en un [`Applicant`](../src/main/java/com/example/bank/accounts/domain/Applicant.java), y
 [`CustomerEventsListener`](../src/main/java/com/example/bank/accounts/infrastructure/CustomerEventsListener.java) convierte "cliente suspendido" en "congelar sus cuentas". En Tarjetas son [`AccountsTranslator`](../src/main/java/com/example/bank/cards/infrastructure/AccountsTranslator.java) y
-[`AccountEventsListener`](../src/main/java/com/example/bank/cards/infrastructure/AccountEventsListener.java). Los casos de uso solo conocen las interfaces [`AccountHolders`](../src/main/java/com/example/bank/accounts/application/AccountHolders.java) y [`CardAccounts`](../src/main/java/com/example/bank/cards/application/CardAccounts.java).
+[`AccountEventsListener`](../src/main/java/com/example/bank/cards/infrastructure/AccountEventsListener.java). Los casos de uso solo conocen las interfaces [`AccountHolders`](../src/main/java/com/example/bank/accounts/application/AccountHolders.java) y [`CardAccounts`](../src/main/java/com/example/bank/cards/application/CardAccounts.java). Traducir
+no es decidir: el traductor dice que el solicitante está suspendido, y es [`Account`](../src/main/java/com/example/bank/accounts/domain/Account.java) quien se niega a abrir la cuenta.
+[`ArchitectureTest#onlyTheAnticorruptionLayerKnowsOtherContexts`](../src/test/java/com/example/bank/ArchitectureTest.java) impide que otra clase use lo que publica otro contexto.
 
 **Qué pasaría sin él.** Las reglas del dinero hablarían de documentos y celulares, y cambiarían con ellos.
 
@@ -275,8 +277,8 @@ tarjeta vigente", porque es una regla sobre todas las tarjetas de la cuenta, y u
 
 ## Otros patrones
 
-La **fábrica** (*factory*) crea agregados válidos. Aquí basta con métodos: `Account.open`, `Customer.register` y `Card.issue` crean, y
-`restore` reconstruye lo ya guardado. Una clase aparte solo compensa cuando crear es complicado.
+La **fábrica** (*factory*) crea agregados válidos. Aquí basta con métodos: `Account.open`, `Customer.register` y `Card.issue` crean y rechazan lo que no
+se puede crear, y `restore` reconstruye lo ya guardado. Una clase aparte solo compensa cuando crear es complicado.
 
 ## Patrones que no se aplican
 

@@ -36,8 +36,8 @@ Las flechas son dependencias. Todas acaban en `domain`, que no depende de ningun
 | `domain` | Las reglas, en Java puro | Saber que existe Spring o una base de datos |
 | `infrastructure` | Implementa lo que piden las otras capas: tablas, traducciones, huella | Decidir reglas |
 
-Tres tests lo vigilan: [`ArchitectureTest#theDomainIsPlainJava`](../src/test/java/com/example/bank/ArchitectureTest.java), [`ArchitectureTest#useCasesDoNotKnowTheOuterLayers`](../src/test/java/com/example/bank/ArchitectureTest.java) y
-[`ArchitectureTest#contextsRespectTheContextMap`](../src/test/java/com/example/bank/ArchitectureTest.java).
+Lo vigilan [`ArchitectureTest#theDomainIsPlainJava`](../src/test/java/com/example/bank/ArchitectureTest.java) y [`ArchitectureTest#useCasesDoNotKnowTheOuterLayers`](../src/test/java/com/example/bank/ArchitectureTest.java). Los límites entre contextos tienen
+[sus propios tests](04-contextos.md#quién-vigila-el-mapa).
 
 Los listados son consultas simples que usan el mismo modelo. Si crecieran, convendría separarlos: ahí empieza CQRS.
 
@@ -117,7 +117,8 @@ La ruta no decide el contexto: `GET /customers/{id}/accounts` pertenece a Cuenta
 
 ### Errores
 
-Todos usan `application/problem+json` con un `code` estable. [`DocumentationIT#theErrorTableMatchesTheApi`](../src/test/java/com/example/bank/docs/DocumentationIT.java) comprueba esta tabla.
+Todos usan `application/problem+json`, y los de esta tabla llevan un `code` estable. La comprueba
+[`DocumentationIT#theErrorTableMatchesTheApi`](../src/test/java/com/example/bank/docs/DocumentationIT.java).
 
 | Código | HTTP | Cuándo |
 |---|---|---|
@@ -136,7 +137,10 @@ Todos usan `application/problem+json` con un `code` estable. [`DocumentationIT#t
 | `SAME_ACCOUNT_TRANSFER` | 422 | Transferir a la misma cuenta |
 | `ACTIVE_CARD_EXISTS` | 422 | La cuenta ya tiene una tarjeta vigente |
 | `CARD_CANCELLED` | 422 | Bloquear o desbloquear una tarjeta cancelada |
-| `TEMPORARILY_UNAVAILABLE` | 503 | Otra operación tenía bloqueados los datos. No cambió nada y se puede reintentar |
+| `TEMPORARILY_UNAVAILABLE` | 503 | Otra operación tenía bloqueados los datos, o no había conexión libre con la base. No cambió nada y se puede reintentar |
+
+Un fallo inesperado responde `500` con el código `INTERNAL_ERROR`, sin detalles. Los errores propios de HTTP, como una ruta que no existe (`404`), un
+método no permitido (`405`) o un formato no admitido (`415`), no llevan `code`.
 
 ## Concurrencia
 
@@ -148,8 +152,9 @@ Todos usan `application/problem+json` con un `code` estable. [`DocumentationIT#t
 3. Varias cuentas se bloquean con una sola consulta, ordenada por la base. No se ordenan en Java, porque Java y PostgreSQL ordenan los UUID de
    forma distinta.
 4. Si algo falla, se revierte todo, también lo que hicieron los otros contextos.
-5. Ninguna operación espera más de 5 segundos por un bloqueo: responde `503`. Lo prueba
-   [`LockTimeoutIT#asksToRetryWhenTheAccountStaysLocked`](../src/test/java/com/example/bank/LockTimeoutIT.java).
+5. Cada bloqueo se espera 5 segundos como máximo; después se responde `503`:
+   [`LockTimeoutIT#asksToRetryWhenTheAccountStaysLocked`](../src/test/java/com/example/bank/LockTimeoutIT.java). La espera total puede ser mayor si la operación necesita varios bloqueos o si antes
+   tuvo que esperar una conexión libre: [`LockTimeoutIT#asksToRetryWhenNoConnectionIsFree`](../src/test/java/com/example/bank/LockTimeoutIT.java).
 
 ### Qué pasa si coinciden
 
@@ -165,6 +170,24 @@ Todos usan `application/problem+json` con un `code` estable. [`DocumentationIT#t
 | Cambiar el contacto y suspender | Se aplican los dos cambios | [`ConcurrencyIT#changingTheContactDoesNotUndoTheSuspension`](../src/test/java/com/example/bank/ConcurrencyIT.java) |
 | Desbloquear la tarjeta y congelar la cuenta | Cada uno toca su motivo | [`ConcurrencyIT#unblockingACardDoesNotUndoTheFreeze`](../src/test/java/com/example/bank/ConcurrencyIT.java) |
 | Suspender durante transferencias | Nadie se queda esperando para siempre, y no se pierde dinero | [`ConcurrencyIT#suspendingDuringTransfersNeverDeadlocks`](../src/test/java/com/example/bank/ConcurrencyIT.java) |
+
+Así se ve la primera de las carreras con otro contexto. La apertura llegó antes, y la suspensión espera para no dejarse ninguna cuenta:
+
+```mermaid
+sequenceDiagram
+    participant A as Abrir cuenta
+    participant BD as PostgreSQL
+    participant S as Suspender cliente
+    A->>BD: Lee al cliente con FOR SHARE
+    S->>BD: Pide al cliente con FOR UPDATE
+    Note over S,BD: Espera a que termine la apertura
+    A->>BD: Guarda la cuenta y confirma
+    BD-->>S: Cliente bloqueado
+    S->>BD: Bloquea sus cuentas, también la nueva
+    S->>BD: Las congela y confirma
+```
+
+Las secuencias de cada caso de uso están en [Flujos](02-negocio.md#flujos).
 
 Abrir una cuenta bloquea al cliente en modo compartido (`FOR SHARE`): varias aperturas pueden ir a la vez, pero ninguna a la vez que una
 suspensión.
@@ -185,8 +208,8 @@ El proyecto `layered-architecture` es el mismo banco con menos reglas, organizad
 | Misma moneda y cuentas distintas al transferir | En `MoneyService`, un servicio de aplicación | En [`FundsTransfer`](../src/main/java/com/example/bank/accounts/domain/FundsTransfer.java), un servicio de dominio |
 | Importe y moneda | `BigDecimal` y `Currency` por separado. `Money` solo valida | [`Money`](../src/main/java/com/example/bank/accounts/domain/Money.java) los une y no deja mezclarlos |
 | Documento, celular y correo | Textos en `Customer`, con validadores aparte | Objetos de valor que no pueden ser inválidos, como [`IdentityDocument`](../src/main/java/com/example/bank/customers/domain/IdentityDocument.java) |
-| Quién conoce al cliente | `Account` recibe un `Customer` completo | Cuentas recibe un [`AccountHolder`](../src/main/java/com/example/bank/accounts/domain/AccountHolder.java) |
-| Quién conoce la cuenta | `Card` recibe una `Account` completa | Tarjetas pregunta a [`CardAccounts`](../src/main/java/com/example/bank/cards/application/CardAccounts.java) |
+| Quién conoce al cliente | `Account` recibe un `Customer` completo | [`Account`](../src/main/java/com/example/bank/accounts/domain/Account.java) recibe un [`Applicant`](../src/main/java/com/example/bank/accounts/domain/Applicant.java): titular y si está suspendido |
+| Quién conoce la cuenta | `Card` recibe una `Account` completa | [`Card`](../src/main/java/com/example/bank/cards/domain/Card.java) recibe una [`LinkedAccount`](../src/main/java/com/example/bank/cards/domain/LinkedAccount.java) |
 | Estado de la tarjeta | Una columna que se modifica | Se deduce de los motivos: varios pueden coexistir |
 | Avisar a otra parte | No existe; se llamaría a otro servicio | Eventos de dominio |
 | Base de datos | Un esquema, con claves foráneas entre todas las tablas | Un esquema por contexto, sin claves foráneas entre ellos |

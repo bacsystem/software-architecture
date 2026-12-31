@@ -30,6 +30,12 @@ class AccountTest {
         assertThat(account.pullEvents()).isEmpty();
     }
 
+    @Test
+    void aSuspendedApplicantCannotOpenAccounts() {
+        assertRule(AccountRule.CUSTOMER_SUSPENDED,
+                () -> Account.open(AccountNumber.of(42), new Applicant(ANA, true), Currency.PEN, NOON));
+    }
+
     // Con ar-EG, String.format sin Locale produce dígitos arábigo-índicos.
     @Test
     void numbersTheAccountWithAsciiDigitsWhateverTheDefaultLocale() {

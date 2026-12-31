@@ -13,7 +13,8 @@ Los tres contextos guardan sus datos en PostgreSQL. Si comparten tablas, compart
 ## Decisión
 
 Un esquema por contexto, `customers`, `accounts` y `cards`, sin claves foráneas entre ellos. Cada contexto solo lee y escribe el suyo, y guarda de los
-demás únicamente el id. Lo comprueba [`SchemaBoundariesIT`](../../src/test/java/com/example/bank/SchemaBoundariesIT.java).
+demás únicamente el id. Lo comprueban [`SchemaBoundariesIT`](../../src/test/java/com/example/bank/SchemaBoundariesIT.java), en las tablas, y
+[`ArchitectureTest#queriesOnlyNameTheirOwnTables`](../../src/test/java/com/example/bank/ArchitectureTest.java), en las consultas.
 
 ## Consecuencias
 

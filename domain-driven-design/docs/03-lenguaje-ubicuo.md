@@ -15,6 +15,7 @@ Cada palabra tiene un solo significado **dentro de su contexto**. Un test compru
 | Datos de contacto | `ContactDetails` | Clientes | Celular y correo; lo único que cambia |
 | Suspender / reactivar | `suspend` / `reactivate` | Clientes | Impedirle operar temporalmente / revertirlo |
 | Cuenta | `Account` | Cuentas | Dinero de un titular en una moneda |
+| Solicitante | `Applicant` | Cuentas | El cliente que pide abrir una cuenta; si se abre, pasa a ser su titular |
 | Titular | `AccountHolder` | Cuentas | El cliente visto desde la cuenta: id y nombre |
 | Dinero | `Money` | Cuentas | Importe con su moneda |
 | Movimiento | `Movement` | Cuentas | Registro inmutable de un cambio de saldo |
@@ -25,6 +26,7 @@ Cada palabra tiene un solo significado **dentro de su contexto**. Un test compru
 | Salida del día | `DailyOutflow` | Cuentas | Lo que ya salió hoy de la cuenta |
 | Límite diario | `DailyLimitPolicy` | Cuentas | Máximo que puede salir por día, según la moneda |
 | Tarjeta | `Card` | Tarjetas | Tarjeta de débito de una cuenta |
+| Cuenta vinculada | `LinkedAccount` | Tarjetas | La cuenta vista desde la tarjeta: id, nombre y si está activa |
 | Nombre en la tarjeta | `CardholderName` | Tarjetas | El titular visto desde la tarjeta: solo el texto impreso |
 | Emitir | `issue` | Tarjetas | Crear la tarjeta y mostrar su número por única vez |
 | Bloquear / desbloquear | `block` / `unblock` | Tarjetas | Añadir / quitar un motivo que la inhabilita |

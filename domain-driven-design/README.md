@@ -212,8 +212,9 @@ sean JSON, como subir un archivo, ni parámetros en cookies.
 - El documento, el celular y el correo se muestran siempre enmascarados, y el número completo de la tarjeta, solo al
   emitirla.
 - Los importes se envían como texto (`"150.00"`), con 12 enteros y 2 decimales como máximo. Nunca se redondean.
-- Los errores usan `application/problem+json` con un campo `code` estable. `503 TEMPORARILY_UNAVAILABLE` significa que
-  otra operación tenía bloqueados los datos: no cambió nada y se puede reintentar.
+- Los errores usan `application/problem+json`, y los del negocio llevan un campo `code` estable. `503
+  TEMPORARILY_UNAVAILABLE` significa que otra operación tenía bloqueados los datos o que no había conexión libre con la
+  base: no cambió nada y se puede reintentar.
 
 ## Límites conocidos
 

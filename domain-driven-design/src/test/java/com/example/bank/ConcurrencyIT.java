@@ -22,9 +22,11 @@ import com.example.bank.shared.BusinessRuleException;
 import com.example.bank.support.Concurrently;
 import com.example.bank.support.IntegrationTest;
 import com.example.bank.support.LockWatcher;
+import com.example.bank.support.MutableClock;
 import com.example.bank.support.TestAccounts;
 import com.example.bank.support.TestCustomers;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -43,6 +45,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 /** Operaciones simultáneas de contextos distintos. Las de un solo contexto se prueban en el suyo. */
 @IntegrationTest
 class ConcurrencyIT {
+
+    private static final Instant MIDNIGHT_IN_LIMA = Instant.parse("2027-01-01T05:00:00Z");
 
     @Autowired
     CustomerService customerService;
@@ -64,6 +68,9 @@ class ConcurrencyIT {
 
     @Autowired
     LockWatcher locks;
+
+    @Autowired
+    MutableClock clock;
 
     @Autowired
     TransactionTemplate transaction;
@@ -184,6 +191,50 @@ class ConcurrencyIT {
                 () -> money.withdraw(account, BigDecimal.ONE)));
 
         assertBalance(account, "10.00");
+    }
+
+    @Test
+    void suspendingKeepsAnUncommittedDeposit() throws Exception {
+        UUID customer = customers.register();
+        UUID account = accounts.openFor(customer, "PEN", "10.00");
+
+        finish(whileUncommitted(
+                () -> money.deposit(account, BigDecimal.TEN),
+                () -> customerService.suspend(customer)));
+
+        assertBalance(account, "20.00");
+        assertThat(accountService.get(account).status()).isEqualTo(AccountStatus.FROZEN);
+    }
+
+    /** Una operación que espera hasta después de medianoche pertenece al día nuevo. */
+    @Test
+    void theTimeIsTakenAfterWaiting() throws Exception {
+        UUID account = accounts.open("PEN", "100.00");
+        UUID target = accounts.open("PEN", "0");
+        UUID empty = accounts.open("PEN", "0");
+
+        assertThat(finishAfterMidnight(account, () -> money.deposit(account, BigDecimal.ONE)).createdAt())
+                .isEqualTo(MIDNIGHT_IN_LIMA);
+        assertThat(finishAfterMidnight(account, () -> money.withdraw(account, BigDecimal.ONE)).createdAt())
+                .isEqualTo(MIDNIGHT_IN_LIMA);
+        assertThat(accountService.get(account).outflow().day()).isEqualTo("2027-01-01");
+        assertThat(finishAfterMidnight(account, () -> money.transfer(account, target, BigDecimal.ONE)).out()
+                .createdAt()).isEqualTo(MIDNIGHT_IN_LIMA);
+        assertThat(finishAfterMidnight(account, () -> cards.issue(account)).card().createdAt())
+                .isEqualTo(MIDNIGHT_IN_LIMA);
+        assertThat(finishAfterMidnight(empty, () -> accountService.close(empty)).closedAt())
+                .isEqualTo(MIDNIGHT_IN_LIMA);
+    }
+
+    private <T> T finishAfterMidnight(UUID account, Callable<T> operation) throws Exception {
+        clock.setTo(MIDNIGHT_IN_LIMA.minusSeconds(1));
+        return finish(transaction.execute(status -> {
+            jdbc.queryForList("select id from accounts.account where id = ? for update", account);
+            Future<T> waiting = executor.submit(operation);
+            locks.awaitBlockedTransaction();
+            clock.setTo(MIDNIGHT_IN_LIMA);
+            return waiting;
+        }));
     }
 
     /**

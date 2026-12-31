@@ -9,6 +9,7 @@ import com.example.bank.accounts.domain.AccountId;
 import com.example.bank.accounts.domain.AccountNumber;
 import com.example.bank.accounts.domain.AccountRepository;
 import com.example.bank.accounts.domain.AccountStatus;
+import com.example.bank.accounts.domain.Applicant;
 import com.example.bank.accounts.domain.Currency;
 import com.example.bank.accounts.domain.DailyOutflow;
 import com.example.bank.accounts.domain.FreezeReason;
@@ -115,8 +116,8 @@ class AccountPersistenceIT {
     @Test
     void locksOnlyTheOpenAccountsOfTheHolder() {
         AccountHolder holder = new AccountHolder(UUID.randomUUID(), "Ana Pérez");
-        Account open = Account.open(accounts.nextNumber(), holder, Currency.PEN, NOW);
-        Account closed = Account.open(accounts.nextNumber(), holder, Currency.PEN, NOW);
+        Account open = Account.open(accounts.nextNumber(), new Applicant(holder, false), Currency.PEN, NOW);
+        Account closed = Account.open(accounts.nextNumber(), new Applicant(holder, false), Currency.PEN, NOW);
         closed.close(NOW);
         add(open);
         add(closed);
