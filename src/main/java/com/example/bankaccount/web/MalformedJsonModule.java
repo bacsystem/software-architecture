@@ -3,6 +3,7 @@ package com.example.bankaccount.web;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.JsonParser;
 import tools.jackson.core.JsonToken;
+import tools.jackson.core.exc.StreamReadException;
 import tools.jackson.databind.DeserializationContext;
 import tools.jackson.databind.JavaType;
 import tools.jackson.databind.deser.DeserializationProblemHandler;
@@ -42,8 +43,13 @@ class MalformedJsonModule extends SimpleModule {
         }
 
         private static Object readToTheEnd(JsonParser parser) {
+            // nextToken() lanza StreamReadException si el JSON está mal formado, pero acepta varios valores seguidos.
+            boolean complete = parser.streamReadContext().inRoot();
             while (parser.nextToken() != null) {
-                // nextToken() lanza StreamReadException si el JSON está mal formado.
+                if (complete) {
+                    throw new StreamReadException(parser, "Contenido después del final del JSON");
+                }
+                complete = parser.streamReadContext().inRoot();
             }
             return NOT_HANDLED;
         }
