@@ -13,7 +13,7 @@
 
     <groupId>com.example</groupId>
     <artifactId>bank-ddd</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>0.1.0</version>
     <name>bank-ddd</name>
     <description>The demo bank, built with Domain-Driven Design</description>
 
