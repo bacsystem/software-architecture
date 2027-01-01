@@ -485,7 +485,8 @@ sequenceDiagram
    puede devolver motivos antiguos.
 6. Cualquier fallo revierte la transacción completa, incluidos los efectos en otros contextos.
 7. `lock_timeout` de 5 s y pool de conexiones explícito de 10, configurables. Un bloqueo agotado o un
-   interbloqueo se revierte y responde `503 TEMPORARILY_UNAVAILABLE`.
+   interbloqueo se revierte y responde `503 TEMPORARILY_UNAVAILABLE`. Sin conexión libre, la operación no
+   empieza y responde lo mismo.
 
 ### Carreras
 
@@ -683,7 +684,7 @@ Si queda otro motivo, `unfreeze` y `unblock` responden `200` con el estado real 
 | `ACCOUNT_CLOSED` | 422 | Operar con una cuenta cerrada, salvo consultarla o volver a cerrarla |
 | `ACCOUNT_NOT_EMPTY` | 422 | Cerrar con saldo |
 | `DAILY_LIMIT_EXCEEDED` | 422 | Superar el límite del día |
-| `TEMPORARILY_UNAVAILABLE` | 503 | Bloqueo agotado o interbloqueo; se puede reintentar |
+| `TEMPORARILY_UNAVAILABLE` | 503 | Bloqueo agotado, interbloqueo o sin conexión libre con la base; se puede reintentar |
 
 **Postman:** colección y entorno propios en `domain-driven-design/postman`, generados desde OpenAPI como
 ahora, con "DDD" en el nombre. Los scripts solo reutilizan cuentas activas.

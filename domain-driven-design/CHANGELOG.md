@@ -12,5 +12,6 @@ El proyecto sigue [SemVer](https://semver.org/lang/es/).
 - Congelar, descongelar y cerrar cuentas. La tarjeta sigue el estado de su cuenta.
 - Límite diario de salidas por cuenta y moneda, configurable.
 - Motivos de congelamiento y de bloqueo en las respuestas de cuentas y tarjetas.
-- `503 TEMPORARILY_UNAVAILABLE` cuando otra operación tiene bloqueados los datos demasiado tiempo.
+- `503 TEMPORARILY_UNAVAILABLE` cuando otra operación tiene bloqueados los datos demasiado tiempo o no hay conexión
+  libre con la base.
 - Colección y entorno de Postman propios, generados desde OpenAPI.
