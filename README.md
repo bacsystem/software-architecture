@@ -9,3 +9,7 @@ Cada carpeta es un proyecto independiente, con su código, sus tests y su docume
 | Domain-Driven Design | [`domain-driven-design`](domain-driven-design) | [README](domain-driven-design/README.md) y [guía de DDD](domain-driven-design/docs/README.md) | [`bank-ddd`](domain-driven-design/postman/bank-ddd.postman_collection.json) |
 
 Los diseños y los planes de cada una están en [`docs/cys`](docs/cys).
+
+## Licencia
+
+[MIT](LICENSE)
