@@ -3,6 +3,12 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 El proyecto sigue [SemVer](https://semver.org/lang/es/).
 
+## [Unreleased]
+
+### Changed
+
+- El proyecto pasa a la carpeta `layered-architecture` del repositorio. La API no cambia.
+
 ## [0.2.3] - 2026-12-31
 
 ### Fixed
