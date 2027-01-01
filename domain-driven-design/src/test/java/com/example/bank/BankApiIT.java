@@ -160,6 +160,8 @@ class BankApiIT {
     /** También con los niveles de log que muestran las peticiones y las respuestas. */
     @Test
     void neverRevealsPersonalDataNorCardNumbers(CapturedOutput output) throws Exception {
+        // Lo anterior es de otros tests: si uno falla, MockMvc imprime su petición, con datos de ejemplo.
+        int start = output.length();
         String dni = TestCustomers.nextDni();
         List<String> responses = new ArrayList<>();
         String number = withLogging(Map.of("com.example.bank", LogLevel.TRACE,
@@ -193,9 +195,10 @@ class BankApiIT {
             return read(issued, "$.cardNumber");
         });
 
+        String log = output.toString().substring(start);
         // Lo primero demuestra que la emisión sí llegó al log.
-        assertThat(output).contains("IssuedCardResponse[", number.substring(12));
-        assertThat(responses + "" + output).doesNotContain(dni, "987654321", "911222333", "cliente@example.com",
+        assertThat(log).contains("IssuedCardResponse[", number.substring(12));
+        assertThat(responses + log).doesNotContain(dni, "987654321", "911222333", "cliente@example.com",
                 "nueva@example.com", number, number.substring(0, 12));
     }
 
